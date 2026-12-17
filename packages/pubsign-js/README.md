@@ -1,43 +1,52 @@
-# Public Sign (`_pubsign`)
+# `pubsign` (JavaScript / TypeScript & CLI)
 
-Vendor-neutral open-source reference specification, conformance test vectors, and zero-dependency libraries for **Public Sign (`_pubsign`) v1**.
+Zero-dependency reference checker, RFC 9421/9530 Ed25519 signing middleware, and CLI for **Public Sign (`_pubsign`) v1**.
 
 Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWKS document at `https://<domain>/.well-known/pubsign`, allowing automated clients, search indexers, browsers, and AI agents to authenticate HTTP Message Signatures (RFC 9421) and Content-Digest headers (RFC 9530) emitted by a domain controller.
 
+- **Documentation:** [docs.pubsign.org](https://docs.pubsign.org/)
+- **Live Checker & Conformance:** [pubsign.org](https://pubsign.org/)
 - **Internet-Draft:** [`draft-heggie-pubsign-00`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
-- **IANA Registration Ticket:** `#1499625` (`_pubsign` DNS TXT node name and `/.well-known/pubsign` Well-Known URI)
-- **Companion Specification:** [SPEC.md](SPEC.md)
-- **Dual License:** Reference code is licensed under [Apache-2.0](LICENSE-CODE) (with explicit patent grant); the specification and conformance vectors are dedicated to the public domain under [CC0-1.0](LICENSE-SPEC).
+- **Companion Specification:** [SPEC.md](https://github.com/pubsign/pubsign/blob/main/SPEC.md)
+- **Conformance:** Passes all 10/10 Golden Conformance Vectors (`POS-01`..`POS-02`, `NEG-01`..`NEG-08`)
+- **Dual License:** Reference code is licensed under [Apache-2.0](https://github.com/pubsign/pubsign/blob/main/LICENSE-CODE); specification and conformance vectors are dedicated to the public domain under [CC0-1.0](https://github.com/pubsign/pubsign/blob/main/LICENSE-SPEC).
 
-## Trust Boundary
+## Install
 
-Public Sign proves **domain authorship**, just like TLS/HTTPS proves transport origin. A valid signature confirms that the holder of the domain's private key authored the HTTP response bytes. It **never** asserts reputation, truthfulness, third-party endorsement, or regulatory approval.
+```bash
+npm install pubsign
+```
 
-## Repository Layout
+Requires Node.js 20+ (or any WinterCG runtime such as Cloudflare Workers, Deno, or Bun).
 
-| Path | Description |
-| :--- | :--- |
-| `SPEC.md` | Markdown companion to `draft-heggie-pubsign-00` |
-| `conformance/vectors.json` | 9 deterministic Ed25519 golden positive and negative conformance vectors |
-| `packages/pubsign-js/` | Zero-dependency Node 20+ ESM package (`pubsign`) with checker and signing middleware |
-| `packages/pubsign-py/` | Python reference checker package (`pubsign`) |
-| `LICENSE-CODE` | Apache License 2.0 (code) |
-| `LICENSE-SPEC` | CC0 1.0 Universal (specification and vectors) |
+## CLI (`npx pubsign`)
+
+```bash
+# Generate an Ed25519 keypair, _pubsign DNS TXT, and /.well-known/pubsign JSON
+npx pubsign init example.com --dry-run
+npx pubsign init example.com
+
+# Run a live DNSSEC + RFC 9421/9530 check
+npx pubsign check pubsign.org
+
+# Run the full 8-point diagnostic with CDN warnings and fix hints
+npx pubsign doctor pubsign.org
+```
 
 ## Quick Start
 
-### JavaScript / TypeScript (`pubsign`)
+### Check a Live Domain
 
 ```js
-import { checkLiveDomain, checkPubsignResponse } from "pubsign";
+import { checkLiveDomain } from "pubsign";
 
-const result = await checkLiveDomain("trooth.co");
+const result = await checkLiveDomain("pubsign.org");
 console.log(result.ok, result.domain, result.dnssecAd);
 ```
 
 ### Next.js Route Handler Signing Middleware
 
-Sign any public JSON or HTML response with RFC 9530 `Content-Digest` and RFC 9421 Ed25519 `Signature` headers in 5 lines:
+Sign any public JSON or HTML response with RFC 9530 `Content-Digest` and RFC 9421 Ed25519 `Signature` headers:
 
 ```js
 import { createPubsignSigner } from "pubsign/middleware";
@@ -65,48 +74,23 @@ export default {
       privateKeyPem: env.PUBSIGN_PRIVATE_KEY_PEM,
       keyId: "example-2026",
     });
-    const response = new Response(JSON.stringify({ status: "ok" }), {
-      headers: { "content-type": "application/json; charset=utf-8" },
-    });
-    return signer.signResponse(request, response);
+    const res = Response.json({ domain: "example.com", contact: "security@example.com" });
+    return signer.signResponse(request, res);
   },
 };
 ```
 
-### Python (`pubsign`)
+### AI Agent Fetch Wrapper (`pubsign/fetch`)
 
-```python
-from pubsign import check_pubsign_response
+Enforce `_pubsign` checks before reading untrusted web responses, blocking `http://` downgrades and cross-origin redirects:
 
-result = check_pubsign_response(
-    domain="example.com",
-    dns_txt=dns_txt_record,
-    jwks_doc=jwks_document,
-    authority="example.com",
-    path="/.well-known/pubsign",
-    headers=response_headers,
-    body=response_body_bytes,
-)
-assert result["ok"] is True
+```js
+import { withPubSign } from "pubsign/fetch";
+
+const safeFetch = withPubSign(fetch, { verifyBeforeRead: true });
+const res = await safeFetch("https://pubsign.org/.well-known/pubsign");
 ```
 
-## Conformance Test Suite
+## Trust Boundary
 
-Both the JavaScript and Python implementations run against the exact same 9 golden test vectors in `conformance/vectors.json`:
-
-- `POS-01`: Valid `_pubsign` DNS TXT, matching RFC 7517 JWK, valid RFC 9530 `Content-Digest`, valid RFC 9421 Ed25519 signature over `("content-digest" "@authority" "@path")`.
-- `POS-02`: Valid `is_official_contact` check on an exact matching domain.
-- `NEG-01`: Tampered body bytes (`digest_mismatch`).
-- `NEG-02`: Tampered Ed25519 signature bytes (`signature_invalid`).
-- `NEG-03`: Expired RFC 9421 signature (`signature_expired`).
-- `NEG-04`: Malformed `_pubsign` DNS TXT record (`invalid_dns_record`).
-- `NEG-05`: CNAME delegation ambiguity or off-origin `jwks` URL (`origin_mismatch`).
-- `NEG-06`: Hidden Unicode smuggling or prompt-injection payload (`unsafe_payload`).
-- `NEG-07`: Valid signature from a lookalike domain claiming authority for a target domain (`domain_mismatch`).
-
-Run both conformance suites locally:
-
-```bash
-node --test packages/pubsign-js/test/conformance.test.mjs
-python3 -m unittest discover -s packages/pubsign-py/tests
-```
+Public Sign proves **domain authorship**, just like TLS/HTTPS proves transport origin. A valid signature confirms that the holder of the domain's private key authored the HTTP response bytes. It never asserts reputation, truthfulness, third-party endorsement, or regulatory approval.
