@@ -9,6 +9,8 @@
 
 import { createPubsignSigner } from "pubsign/middleware";
 
+export const dynamic = "force-dynamic";
+
 const signer = createPubsignSigner({
   privateKeyPem: process.env.PUBSIGN_PRIVATE_KEY_PEM,
   keyId: "example-2026-1",

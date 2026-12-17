@@ -161,4 +161,10 @@ test("withPubSign(fetch): blocks http downgrade and cross-origin redirects", asy
   const safeFetch = withPubSign(mockFetch, { verifyBeforeRead: true });
   await assert.rejects(() => safeFetch("http://example.com/"), /requires https/i);
   await assert.rejects(() => safeFetch(new URL("https://example.com/pricing")), /Cross-origin redirect blocked/i);
+
+  const failingCheckFetch = withPubSign(async () => new Response(JSON.stringify({
+    ok: false,
+    checks: [{ id: "rfc9421_signature", ok: false, detail: "Signature expired" }],
+  }), { status: 200, headers: { "content-type": "application/json" } }), { verifyBeforeRead: true });
+  await assert.rejects(() => failingCheckFetch("https://example.com/"), /Signature expired/);
 });

@@ -65,6 +65,8 @@ Sign any public JSON or HTML response with RFC 9530 `Content-Digest` and RFC 942
 ```js
 import { createPubsignSigner } from "pubsign/middleware";
 
+export const dynamic = "force-dynamic";
+
 const signer = createPubsignSigner({
   privateKeyPem: process.env.PUBSIGN_PRIVATE_KEY_PEM,
   keyId: "example-2026",

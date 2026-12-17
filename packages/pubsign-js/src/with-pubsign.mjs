@@ -26,7 +26,9 @@ export function withPubSign(baseFetch = globalThis.fetch, options = {}) {
       let verdict = null;
       try { verdict = await checkRes.json(); } catch {}
       if (failClosed && (!checkRes.ok || !verdict || !verdict.ok)) {
-        throw new Error(`Public Sign check failed for ${domain}: ${(verdict && verdict.error) || "HTTP " + checkRes.status}`);
+        const failedCheck = verdict && Array.isArray(verdict.checks) ? verdict.checks.find((c) => c && !c.ok) : null;
+        const reason = (verdict && (verdict.detail || verdict.error)) || (failedCheck && (failedCheck.detail || failedCheck.id)) || ("HTTP " + checkRes.status);
+        throw new Error(`Public Sign check failed for ${domain}: ${reason}`);
       }
     }
     const resp = await baseFetch(input, { ...init, headers });
