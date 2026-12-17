@@ -1,6 +1,6 @@
 # `pubsign` (Python)
 
-Reference checker library for **Public Sign (`_pubsign`) v1** in Python 3.9+.
+Reference checker library for **Public Sign (`_pubsign`) v1** in Python 3.10+.
 
 Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWKS document at `https://<domain>/.well-known/pubsign`, allowing automated clients, search indexers, browsers, and AI agents to authenticate HTTP Message Signatures (RFC 9421) and Content-Digest headers (RFC 9530) emitted by a domain controller.
 
