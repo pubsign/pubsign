@@ -9,12 +9,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   conformance:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -29,8 +36,8 @@ jobs:
       - name: Run JavaScript conformance & middleware tests (10/10)
         run: node --test packages/pubsign-js/test/conformance.test.mjs
 
-      - name: Install Python cryptography backend
-        run: python3 -m pip install --upgrade cryptography
+      - name: Install Python cryptography backend (pinned)
+        run: python3 -m pip install --no-cache-dir cryptography==44.0.1
 
       - name: Run Python conformance tests (9/9)
         run: python3 -m unittest discover -s packages/pubsign-py/tests
