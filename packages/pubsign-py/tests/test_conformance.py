@@ -84,6 +84,9 @@ class PubsignConformanceTests(unittest.TestCase):
     def test_neg_07(self) -> None:
         self._run_vector("NEG-07")
 
+    def test_neg_08(self) -> None:
+        self._run_vector("NEG-08")
+
 
 if __name__ == "__main__":
     unittest.main()

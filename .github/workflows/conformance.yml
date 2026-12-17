@@ -39,7 +39,7 @@ jobs:
       - name: Install Python cryptography backend (pinned)
         run: python3 -m pip install --no-cache-dir cryptography==44.0.1
 
-      - name: Run Python conformance tests (9/9)
+      - name: Run Python conformance tests (10/10)
         run: python3 -m unittest discover -s packages/pubsign-py/tests
 
       - name: Validate conformance/SHA256SUMS
