@@ -7,11 +7,15 @@
   "engines": {
     "node": ">=20.0.0"
   },
+  "bin": {
+    "pubsign": "./bin/pubsign.mjs"
+  },
   "exports": {
     ".": "./src/index.mjs",
     "./middleware": "./src/middleware.mjs"
   },
   "files": [
+    "bin/",
     "src/",
     "README.md"
   ],

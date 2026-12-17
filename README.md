@@ -27,10 +27,23 @@ Public Sign proves **domain authorship**, just like TLS/HTTPS proves transport o
 | :--- | :--- |
 | `SPEC.md` | Markdown companion to `draft-heggie-pubsign-00` |
 | `conformance/vectors.json` | 9 deterministic Ed25519 golden positive and negative conformance vectors |
-| `packages/pubsign-js/` | Zero-dependency Node 20+ ESM package (`pubsign`) with checker and signing middleware |
+| `packages/pubsign-js/` | Zero-dependency Node 20+ ESM package (`pubsign`), CLI (`pubsign init` / `pubsign check`), and signing middleware |
 | `packages/pubsign-py/` | Python reference checker package (`pubsign`) |
+| `examples/` | Copy-paste Cloudflare Worker and Next.js App Router signed endpoint templates |
 | `LICENSE-CODE` | Apache License 2.0 (code) |
 | `LICENSE-SPEC` | CC0 1.0 Universal (specification and vectors) |
+
+## Adopt in 60 Seconds (CLI)
+
+```bash
+# 1. Generate an Ed25519 keypair, /.well-known/pubsign JSON, and DNS TXT record:
+node packages/pubsign-js/bin/pubsign.mjs init example.com
+
+# 2. Check any live domain from your terminal (or pass --json for CI/agents):
+node packages/pubsign-js/bin/pubsign.mjs check trooth.co
+```
+
+Copy-paste server handlers are ready in [`examples/cloudflare-worker/worker.js`](examples/cloudflare-worker/worker.js) and [`examples/nextjs/route.js`](examples/nextjs/route.js).
 
 ## Quick Start
 

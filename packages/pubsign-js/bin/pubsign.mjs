@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+/**
+ * Public Sign (_pubsign) CLI — zero-dependency adoption & checking tool.
+ *
+ * Commands:
+ *   pubsign init <domain> [--out <dir>] [--kid <key-id>]
+ *   pubsign check <domain> [--json]
+ */
+
+import { generateKeyPairSync } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { checkLiveDomain } from "../src/index.mjs";
+
+function printHelp() {
+  console.log(`Public Sign (_pubsign) CLI
+
+Usage:
+  pubsign init <domain> [--out <dir>] [--kid <id>]   Generate Ed25519 keypair, DNS TXT, and /.well-known/pubsign
+  pubsign check <domain> [--json]                    Run a live DNSSEC + RFC 9421/9530 check on a public domain
+  pubsign --help                                     Show this help message
+
+Examples:
+  npx pubsign init example.com
+  npx pubsign check trooth.co
+  npx pubsign check trooth.co --json
+`);
+}
+
+function cmdInit(args) {
+  const domain = (args[0] || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!domain || !domain.includes(".")) {
+    console.error("Error: provide a public domain name, e.g. `pubsign init example.com`");
+    process.exit(1);
+  }
+  const outIdx = args.indexOf("--out");
+  const outDir = resolve(outIdx !== -1 && args[outIdx + 1] ? args[outIdx + 1] : ".");
+  const kidIdx = args.indexOf("--kid");
+  const year = new Date().getUTCFullYear();
+  const kid = (kidIdx !== -1 && args[kidIdx + 1]) ? args[kidIdx + 1] : `${domain.split(".")[0]}-${year}-1`;
+
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const jwkPub = publicKey.export({ format: "jwk" });
+  const privPem = privateKey.export({ format: "pem", type: "pkcs8" });
+
+  const jwksUrl = `https://${domain}/.well-known/pubsign`;
+  const dnsTxt = `v=pubsign1; alg=ed25519; k=${jwkPub.x}; jwks=${jwksUrl}`;
+  const wellKnownDoc = {
+    pubsign_version: "1.0",
+    domain,
+    dns_record: `_pubsign.${domain}`,
+    keys: [
+      {
+        kid,
+        kty: "OKP",
+        crv: "Ed25519",
+        x: jwkPub.x,
+        use: "sig",
+        alg: "Ed25519",
+        status: "active",
+      },
+    ],
+  };
+
+  mkdirSync(outDir, { recursive: true });
+  const privPath = join(outDir, "pubsign-private.pem");
+  const docPath = join(outDir, "well-known-pubsign.json");
+  writeFileSync(privPath, privPem, { mode: 0o600 });
+  writeFileSync(docPath, JSON.stringify(wellKnownDoc, null, 2) + "\n", "utf8");
+
+  console.log(`Generated Public Sign (_pubsign) assets for ${domain}:\n`);
+  console.log(`1. Private key (KEEP SECRET, never commit):`);
+  console.log(`   ${privPath}\n`);
+  console.log(`2. Host this JSON at ${jwksUrl} (zero redirects, HTTPS):`);
+  console.log(`   ${docPath}\n`);
+  console.log(`3. Publish this DNS TXT record (enable DNSSEC on ${domain}):`);
+  console.log(`   _pubsign.${domain}. 300 IN TXT "${dnsTxt}"\n`);
+  console.log(`4. Check your live setup:`);
+  console.log(`   npx pubsign check ${domain}`);
+}
+
+async function cmdCheck(args) {
+  const jsonFlag = args.includes("--json");
+  const domain = (args.find((a) => !a.startsWith("-")) || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (!domain || !domain.includes(".")) {
+    console.error("Error: provide a public domain name, e.g. `pubsign check trooth.co`");
+    process.exit(1);
+  }
+  const result = await checkLiveDomain(domain);
+  if (jsonFlag) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.log(`Domain:  ${result.domain || domain}`);
+    console.log(`Status:  ${result.ok ? "PASS" : "FAIL"}`);
+    if (typeof result.dnssecAd === "boolean") {
+      console.log(`DNSSEC:  ${result.dnssecAd ? "AD=true" : "AD=false"}`);
+    }
+    if (result.error) {
+      console.log(`Error:   ${result.error}`);
+    }
+    if (result.detail) {
+      console.log(`Detail:  ${result.detail}`);
+    }
+  }
+  process.exit(result.ok ? 0 : 1);
+}
+
+const [, , cmd, ...rest] = process.argv;
+if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help") {
+  printHelp();
+  process.exit(0);
+}
+if (cmd === "init") {
+  cmdInit(rest);
+} else if (cmd === "check") {
+  cmdCheck(rest).catch((err) => {
+    console.error(err && err.message ? err.message : String(err));
+    process.exit(1);
+  });
+} else {
+  console.error(`Unknown command: ${cmd}`);
+  printHelp();
+  process.exit(1);
+}
