@@ -1,0 +1,35 @@
+{
+  "name": "pubsign",
+  "version": "0.1.0",
+  "description": "Zero-dependency reference checker and RFC 9421/9530 signing middleware for Public Sign (_pubsign) v1.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./middleware": "./src/middleware.mjs"
+  },
+  "files": [
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/conformance.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pubsign/pubsign.git",
+    "directory": "packages/pubsign-js"
+  },
+  "keywords": [
+    "pubsign",
+    "rfc9421",
+    "rfc9530",
+    "ed25519",
+    "dns",
+    "well-known",
+    "http-signatures"
+  ]
+}

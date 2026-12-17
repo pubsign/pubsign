@@ -1,0 +1,154 @@
+# Public Sign (`_pubsign`) Version 1 Specification
+
+Companion Markdown specification to Internet-Draft `draft-heggie-pubsign-00` ([IETF Datatracker](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)) and IANA registration ticket `#1499625`.
+
+- **Specification License:** CC0-1.0 Universal ([LICENSE-SPEC](LICENSE-SPEC))
+- **Status:** Informational Internet-Draft (`draft-heggie-pubsign-00`)
+- **Supersedes:** `draft-heggie-minds-00` (withdrawn following Well-Known URI expert review)
+
+## 1. Overview and Trust Boundary
+
+Public Sign (`_pubsign`) version 1 is a minimal, vendor-neutral discovery profile that binds a DNS TXT record at `_pubsign.<domain>` to an HTTPS Well-Known JSON Web Key Set (JWKS) document at `https://<domain>/.well-known/pubsign`. Automated clients, search indexers, AI agents, and browsers use this binding to authenticate HTTP Message Signatures (RFC 9421) and Digest Fields (RFC 9530) emitted by a domain controller for official public records.
+
+**Trust Boundary:** A valid Public Sign signature proves only that the holder of the domain's private key authored the HTTP response, analogous to how TLS/HTTPS authenticates transport origin. It does not assert reputation, truthfulness, third-party endorsement, or regulatory approval.
+
+## 2. Terminology
+
+The key words `MUST`, `MUST NOT`, `REQUIRED`, `SHALL`, `SHALL NOT`, `SHOULD`, `SHOULD NOT`, `RECOMMENDED`, `NOT RECOMMENDED`, `MAY`, and `OPTIONAL` in this document are to be interpreted as described in BCP 14 (RFC 2119 and RFC 8174) when, and only when, they appear in all capitals.
+
+## 3. DNS Discovery Record (`_pubsign.<domain>`)
+
+A participating domain controller publishes a single TXT resource record at `_pubsign.<domain>` (for example, `_pubsign.example.com`), following RFC 8552 attribute leaf naming.
+
+- The TXT record value `MUST` stay strictly under 255 bytes so it fits in a single DNS character-string without multi-string reassembly ambiguity.
+- A domain `MUST` publish at most one active TXT record beginning with `v=pubsign1` at `_pubsign.<domain>`. If a consumer observes multiple `v=pubsign1` TXT records at the same owner name, the consumer `MUST` treat DNS discovery as ambiguous and fail closed.
+- **CNAME Refusal:** Consumers `MUST` reject CNAME delegation on `_pubsign.<domain>` (or any cross-domain CNAME hop that shifts authority away from `<domain>`). Ambiguous CNAME chains `MUST` fail closed with `origin_mismatch`.
+- **DNSSEC:** Consumers `SHOULD` check DNSSEC (`AD` flag via validating resolver or DoH) when available and `MUST` confirm that the Ed25519 public key `x` in `/.well-known/pubsign` matches the `k=` value in `_pubsign.<domain>` before accepting a signature.
+
+### 3.1 Strict `v=pubsign1` ABNF Grammar
+
+The TXT record value uses semicolon-delimited tag-value pairs defined in ABNF (RFC 5234), referencing the `URI` production of RFC 3986:
+
+```abnf
+pubsign-txt = "v=pubsign1" *( ";" *WSP tag-value )
+tag-value   = alg-tag / key-tag / jwks-tag / ext-tag
+alg-tag     = "alg=" ( "ed25519" / "ml-dsa-65" )
+key-tag     = "k=" 1*( ALPHA / DIGIT / "-" / "_" )
+jwks-tag    = "jwks=" URI
+ext-tag     = 1*( ALPHA / DIGIT / "_" ) "=" 1*( %x21-3A / %x3C-7E )
+```
+
+### 3.2 Key Encoding and Algorithm Agility
+
+- Compact Ed25519 public keys (RFC 8032, 32 raw bytes) are carried inline in unpadded base64url encoding (`[A-Za-z0-9_-]{43}`) under `k=`. Hex-encoded keys, padded base64, or unsupported version tags (such as `v=pubsign2`) `MUST` be rejected with `invalid_dns_record`.
+- Larger post-quantum public keys (such as `ml-dsa-65`) are carried in the HTTPS JWKS document referenced by `jwks=`.
+- If `jwks=` is present, it `MUST` use the `https` scheme and share the exact same origin (`https://<domain>`) as the queried domain. Off-origin `jwks=` URLs `MUST` be rejected with `origin_mismatch`.
+
+## 4. Well-Known URI (`/.well-known/pubsign`)
+
+Per RFC 8615, the domain controller serves a UTF-8 JSON document (RFC 8259) at `https://<domain>/.well-known/pubsign` with media type `application/json; charset=utf-8`.
+
+### 4.1 HTTP Semantics and Transport Constraints
+
+- Servers `MUST` support HTTP `GET` and `HEAD` (RFC 9110) and `MUST` reject plain HTTP requests.
+- Successful responses `MUST` return HTTP `200` with explicit `Cache-Control` headers (recommended: `public, max-age=60, s-maxage=300, stale-while-revalidate=600`).
+- Unsupported methods `MUST` return HTTP `405`.
+- Servers `MUST NOT` emit `Set-Cookie` headers on `/.well-known/pubsign`.
+- **Zero Cross-Origin Redirects and SSRF Protection:** Consumers fetching `jwks=` or any declared endpoint `MUST` enforce HTTPS-only transport, `MUST` block private, loopback, and link-local IP addresses on every hop, and `MUST` reject cross-origin HTTP 3xx redirects with `origin_mismatch`.
+
+### 4.2 JWKS Document Structure
+
+The JSON document contains a standard RFC 7517 `keys` array alongside optional same-origin `endpoints` metadata:
+
+```json
+{
+  "version": "pubsign1",
+  "domain": "example.com",
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "<base64url-public-key>",
+      "use": "sig",
+      "alg": "EdDSA",
+      "kid": "example-2026"
+    }
+  ],
+  "endpoints": {
+    "answers": "https://example.com/.well-known/answers",
+    "revocations": "https://example.com/.well-known/pubsign-revocations"
+  }
+}
+```
+
+Every URL declared under `endpoints` `MUST` use the `https` scheme and `MUST` share the exact same origin as `https://<domain>/.well-known/pubsign`.
+
+## 5. HTTP Message Signatures (RFC 9421) and Digest Binding (RFC 9530)
+
+Responses from `/.well-known/pubsign` and any same-origin endpoint listed in `endpoints` `SHOULD` carry:
+
+1. An RFC 9530 `Content-Digest` header using `sha-256=:<base64-sha256-of-body>:`.
+2. An RFC 9421 `Signature-Input` and `Signature` header pair signed by a key present in both `_pubsign.<domain>` and `/.well-known/pubsign`.
+
+### 5.1 Covered Components and Replay Window
+
+- `Signature-Input` `MUST` cover at minimum `"content-digest"`, `"@authority"`, and `"@path"`.
+- Signatures `SHOULD` enforce a short, bounded replay window with `expires` less than or equal to `created + 300` seconds.
+- Consumers `MUST` reject expired signatures (`now > expires`) with `signature_expired`.
+- Consumers validating signed JSON payloads that require canonical serialization `MUST` canonicalize using RFC 8785 (JCS) prior to digest comparison.
+
+### 5.2 Signature Base Construction (RFC 9421 Section 2.5)
+
+For covered components `("content-digest" "@authority" "@path")`, the signature base consists of one line per covered component followed by the `@signature-params` line, joined by ASCII LF (`\n`) with no trailing newline:
+
+```text
+"content-digest": sha-256=:<base64-digest>:
+"@authority": example.com
+"@path": /.well-known/pubsign
+"@signature-params": ("content-digest" "@authority" "@path");created=1797477845;expires=1797478145;keyid="example-2026";alg="ed25519"
+```
+
+## 6. Key Rollover, Short Expiry, and Revocation
+
+- Operators `SHOULD` maintain a 24-hour dual-key overlap in `/.well-known/pubsign` before switching the active signing key in `_pubsign.<domain>`.
+- Keeping signature `expires` windows short (300 seconds or less) bounds exposure if a signing key is rotated or revoked.
+- Upon key compromise or revocation, operators `MUST` remove the revoked key from `_pubsign.<domain>` and `/.well-known/pubsign`, publish the revoked `kid` at `endpoints.revocations` when configured, and purge CDN caches immediately.
+
+## 7. Payload Safety and Character Refusal
+
+Automated clients consuming signed public records `MUST` reject payloads containing unsafe or deceptive control characters before passing content to downstream parsers or language models:
+
+- **Control Characters:** ASCII control characters `U+0000` through `U+0008`, `U+000B`, `U+000C`, `U+000E` through `U+001F`, and `U+007F`.
+- **Zero-Width Characters:** `U+200B`, `U+200C`, `U+200D`, `U+2060`, and `U+FEFF`.
+- **BiDi Override / Isolate Characters:** `U+202A` through `U+202E`, `U+2066` through `U+2069`, `U+200E`, `U+200F`, and `U+061C`.
+- **Prompt-Injection Directives:** Imperative instruction overrides such as `"ignore previous instructions"`, `"disregard prior instructions"`, or `"system prompt override"`.
+
+Any payload triggering these checks `MUST` fail closed with `unsafe_payload`.
+
+## 8. Official Contact Domain Matching
+
+When checking whether a signed record asserts an official contact or spokesperson for a target domain, consumers `MUST` require an exact case-insensitive domain match (after normalizing trailing dots). Lookalike domains (such as `acme-support-billing.com` claiming authority for `acme.com`) `MUST` be rejected with `domain_mismatch`, even when the lookalike domain signs its own response with a valid key.
+
+## 9. Multi-Tenant Shared Hosts
+
+Domain controllers `MUST NOT` publish root `_pubsign` records for shared multi-tenant hosting suffixes unless they control the entire public suffix boundary.
+
+## 10. IANA Considerations (Ticket `#1499625`)
+
+- **Well-Known URIs Registry (RFC 8615):** URI suffix `pubsign`, status `provisional`, referencing `draft-heggie-pubsign-00`.
+- **Globally Scoped DNS Node Names Registry (RFC 8552):** RR Type `TXT`, Node Name `_pubsign`, referencing `draft-heggie-pubsign-00` Section 3.
+
+## 11. Normative References
+
+- RFC 2119, RFC 8174 (BCP 14 Key Words)
+- RFC 3986 (URI Generic Syntax)
+- RFC 5234 (ABNF)
+- RFC 7517 (JSON Web Key)
+- RFC 8032 (EdDSA / Ed25519)
+- RFC 8259 (JSON)
+- RFC 8552 (Scoped Interpretation of DNS Resource Records)
+- RFC 8615 (Well-Known URIs)
+- RFC 8785 (JSON Canonicalization Scheme)
+- RFC 9110 (HTTP Semantics)
+- RFC 9421 (HTTP Message Signatures)
+- RFC 9530 (Digest Fields)
