@@ -4,9 +4,12 @@ Vendor-neutral open-source reference specification, conformance test vectors, an
 
 Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWKS document at `https://<domain>/.well-known/pubsign`, allowing automated clients, search indexers, browsers, and AI agents to authenticate HTTP Message Signatures (RFC 9421) and Content-Digest headers (RFC 9530) emitted by a domain controller.
 
+- **Website & Conformance Suite:** [https://pubsign.org/](https://pubsign.org/) ([Live Checker](https://pubsign.org/conformance), [API & Developers](https://pubsign.org/developers), [OpenAPI 3.1](https://pubsign.org/openapi.json), [llms.txt](https://pubsign.org/llms.txt))
 - **Internet-Draft:** [`draft-heggie-pubsign-00`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
 - **IANA Registration Ticket:** `#1499625` (`_pubsign` DNS TXT node name and `/.well-known/pubsign` Well-Known URI)
 - **Companion Specification:** [SPEC.md](SPEC.md)
+- **Canonical Implementations:** [IMPLEMENTATIONS.md](IMPLEMENTATIONS.md)
+- **Security & Brand Policy:** [SECURITY.md](SECURITY.md), [GOVERNANCE.md](GOVERNANCE.md), [TRADEMARK.md](TRADEMARK.md)
 - **Dual License:** Reference code is licensed under [Apache-2.0](LICENSE-CODE) (with explicit patent grant); the specification and conformance vectors are dedicated to the public domain under [CC0-1.0](LICENSE-SPEC).
 
 ## Trust Boundary

@@ -1,0 +1,25 @@
+name: Specification Proposal
+description: Propose a clarification or improvement to SPEC.md or draft-heggie-pubsign
+labels: ["specification"]
+body:
+  - type: input
+    id: section
+    attributes:
+      label: Relevant SPEC.md or Internet-Draft Section
+      placeholder: "e.g., Section 4.2 (_pubsign DNS TXT Syntax)"
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Technical Rationale & Security Impact
+      description: Explain the interoperability or security motivation for this change.
+    validations:
+      required: true
+  - type: checkboxes
+    id: license
+    attributes:
+      label: Public Domain Dedication
+      options:
+        - label: I agree that any text contributed to SPEC.md or conformance/vectors.json is dedicated to the public domain under CC0-1.0.
+          required: true

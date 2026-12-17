@@ -1,0 +1,28 @@
+name: Conformance or SDK Bug
+description: Report a bug in pubsign-js, pubsign-py, or conformance/vectors.json
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - packages/pubsign-js (npm)
+        - packages/pubsign-py (PyPI)
+        - conformance/vectors.json
+        - pubsign.org /api/v1/check
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      description: Include the domain, vector ID, or exact code snippet that reproduces the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Result
+    validations:
+      required: true
