@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "pubsign"
 version = "0.1.0"
 description = "Reference Python checker for Public Sign (_pubsign) v1 DNS-anchored HTTP Message Signatures."
-readme = "../../README.md"
+readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 keywords = ["pubsign", "rfc9421", "rfc9530", "ed25519", "dns", "well-known"]
