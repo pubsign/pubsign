@@ -8,27 +8,39 @@
  */
 
 import { generateKeyPairSync } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkLiveDomain } from "../src/index.mjs";
+
+function cleanDomain(raw) {
+  let s = String(raw || "").trim().toLowerCase().replace(/^https?:\/\//i, "").replace(/[/?#:].*$/, "").replace(/\.+$/, "");
+  if (/[^\x00-\x7F]/.test(s)) {
+    try { s = new URL("https://" + s).hostname.toLowerCase(); } catch {}
+  }
+  return s;
+}
 
 function printHelp() {
   console.log(`Public Sign (_pubsign) CLI
 
 Usage:
-  pubsign init <domain> [--out <dir>] [--kid <id>]   Generate Ed25519 keypair, DNS TXT, and /.well-known/pubsign
+  pubsign init <domain> [--out <dir>] [--kid <id>] [--dry-run] [--force]
+                                                     Generate Ed25519 keypair, DNS TXT, and /.well-known/pubsign
   pubsign check <domain> [--json]                    Run a live DNSSEC + RFC 9421/9530 check on a public domain
   pubsign --help                                     Show this help message
 
 Examples:
   npx pubsign init example.com
-  npx pubsign check trooth.co
-  npx pubsign check trooth.co --json
+  npx pubsign init example.com --dry-run
+  npx pubsign check pubsign.org
+  npx pubsign check pubsign.org --json
 `);
 }
 
 function cmdInit(args) {
-  const domain = (args[0] || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const dryRun = args.includes("--dry-run");
+  const force = args.includes("--force");
+  const domain = cleanDomain(args.find((a) => !a.startsWith("-")) || "");
   if (!domain || !domain.includes(".")) {
     console.error("Error: provide a public domain name, e.g. `pubsign init example.com`");
     process.exit(1);
@@ -39,12 +51,23 @@ function cmdInit(args) {
   const year = new Date().getUTCFullYear();
   const kid = (kidIdx !== -1 && args[kidIdx + 1]) ? args[kidIdx + 1] : `${domain.split(".")[0]}-${year}-1`;
 
+  const privPath = join(outDir, "pubsign-private.pem");
+  const docPath = join(outDir, "well-known-pubsign.json");
+  if (!dryRun && !force && existsSync(privPath)) {
+    console.error(`Error: ${privPath} already exists. Refusing to overwrite an existing signing key (pass --force to replace or --kid for a rotation key).`);
+    process.exit(1);
+  }
+
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const jwkPub = publicKey.export({ format: "jwk" });
   const privPem = privateKey.export({ format: "pem", type: "pkcs8" });
 
   const jwksUrl = `https://${domain}/.well-known/pubsign`;
   const dnsTxt = `v=pubsign1; alg=ed25519; k=${jwkPub.x}; jwks=${jwksUrl}`;
+  if (Buffer.byteLength(dnsTxt, "utf8") > 254) {
+    console.error(`Error: generated _pubsign TXT exceeds 254-octet limit (${Buffer.byteLength(dnsTxt, "utf8")} bytes).`);
+    process.exit(1);
+  }
   const wellKnownDoc = {
     pubsign_version: "1.0",
     domain,
@@ -62,17 +85,17 @@ function cmdInit(args) {
     ],
   };
 
-  mkdirSync(outDir, { recursive: true });
-  const privPath = join(outDir, "pubsign-private.pem");
-  const docPath = join(outDir, "well-known-pubsign.json");
-  writeFileSync(privPath, privPem, { mode: 0o600 });
-  writeFileSync(docPath, JSON.stringify(wellKnownDoc, null, 2) + "\n", "utf8");
+  if (!dryRun) {
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(privPath, privPem, { mode: 0o600 });
+    writeFileSync(docPath, JSON.stringify(wellKnownDoc, null, 2) + "\n", "utf8");
+  }
 
-  console.log(`Generated Public Sign (_pubsign) assets for ${domain}:\n`);
+  console.log(`${dryRun ? "[dry-run] " : ""}Generated Public Sign (_pubsign) assets for ${domain}:\n`);
   console.log(`1. Private key (KEEP SECRET, never commit):`);
-  console.log(`   ${privPath}\n`);
-  console.log(`2. Host this JSON at ${jwksUrl} (zero redirects, HTTPS):`);
-  console.log(`   ${docPath}\n`);
+  console.log(`   ${dryRun ? "(not written in --dry-run mode)" : privPath}\n`);
+  console.log(`2. Host this JSON at ${jwksUrl} (HTTP 200, zero redirects, Cache-Control: no-store):`);
+  console.log(`   ${dryRun ? "(not written in --dry-run mode)" : docPath}\n`);
   console.log(`3. Publish this DNS TXT record (enable DNSSEC on ${domain}):`);
   console.log(`   _pubsign.${domain}. 300 IN TXT "${dnsTxt}"\n`);
   console.log(`4. Check your live setup:`);
@@ -81,7 +104,7 @@ function cmdInit(args) {
 
 async function cmdCheck(args) {
   const jsonFlag = args.includes("--json");
-  const domain = (args.find((a) => !a.startsWith("-")) || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const domain = cleanDomain(args.find((a) => !a.startsWith("-")) || "");
   if (!domain || !domain.includes(".")) {
     console.error("Error: provide a public domain name, e.g. `pubsign check trooth.co`");
     process.exit(1);

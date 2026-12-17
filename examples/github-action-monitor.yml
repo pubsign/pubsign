@@ -1,0 +1,31 @@
+# Drop-in Public Sign (_pubsign) continuous domain monitor.
+# Copy to .github/workflows/pubsign-monitor.yml and set PUBSIGN_DOMAIN below.
+# Fails the workflow (and notifies maintainers) if DNSSEC, Content-Digest,
+# or RFC 9421 Ed25519 signature checks degrade.
+
+name: Public Sign Domain Monitor
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check-pubsign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PUBSIGN_DOMAIN: example.com
+    steps:
+      - name: Check live _pubsign DNSSEC, digest, and RFC 9421 signature
+        run: |
+          RESP=$(curl -fsS "https://pubsign.org/api/v1/check?domain=${PUBSIGN_DOMAIN}")
+          echo "$RESP" | jq .
+          OK=$(echo "$RESP" | jq -r '.ok')
+          DNSSEC=$(echo "$RESP" | jq -r '.dnssec_ad')
+          if [ "$OK" != "true" ] || [ "$DNSSEC" != "true" ]; then
+            echo "::error::Public Sign check failed for ${PUBSIGN_DOMAIN} (ok=${OK}, dnssec_ad=${DNSSEC})"
+            exit 1
+          fi
