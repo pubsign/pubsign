@@ -10,6 +10,7 @@ import {
   checkPubsignResponse,
 } from "../src/index.mjs";
 import { createPubsignSigner } from "../src/middleware.mjs";
+import { withPubSign } from "../src/with-pubsign.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const vectorsPath = path.resolve(__dirname, "../../../conformance/vectors.json");
@@ -127,4 +128,37 @@ test("middleware round-trip: Next.js Route Handler and Cloudflare Worker signing
     body: workerBody,
   });
   assert.equal(workerCheck.ok, true, `Worker middleware round-trip failed: ${JSON.stringify(workerCheck)}`);
+  assert.equal(workerRes.headers.get("cache-control"), "no-store, no-transform");
+
+  // Reverse-proxy X-Forwarded-Host authority signing
+  const proxyReq = new Request("http://127.0.0.1:3000/.well-known/pubsign", {
+    headers: { "x-forwarded-host": domain },
+  });
+  const proxyRes = await nextHandler(proxyReq, {});
+  const proxyBody = await proxyRes.text();
+  const proxyCheck = checkPubsignResponse({
+    domain,
+    dnsTxt,
+    jwksDoc,
+    authority: domain,
+    path: "/.well-known/pubsign",
+    headers: proxyRes.headers,
+    body: proxyBody,
+  });
+  assert.equal(proxyCheck.ok, true, `Reverse-proxy X-Forwarded-Host signing failed: ${JSON.stringify(proxyCheck)}`);
+});
+
+test("withPubSign(fetch): blocks http downgrade and cross-origin redirects", async () => {
+  const mockFetch = async (input) => {
+    const u = typeof input === "string" ? input : (input instanceof URL ? input.href : input.url);
+    if (u.includes("/api/v1/check")) {
+      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    const r = new Response("ok", { status: 200 });
+    Object.defineProperty(r, "url", { value: "https://evil.example/phish" });
+    return r;
+  };
+  const safeFetch = withPubSign(mockFetch, { verifyBeforeRead: true });
+  await assert.rejects(() => safeFetch("http://example.com/"), /requires https/i);
+  await assert.rejects(() => safeFetch(new URL("https://example.com/pricing")), /Cross-origin redirect blocked/i);
 });

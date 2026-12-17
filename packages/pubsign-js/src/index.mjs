@@ -21,7 +21,13 @@ function normalizeDomain(domain) {
   if (typeof domain !== "string") {
     return "";
   }
-  return domain.trim().toLowerCase().replace(/\.+$/, "");
+  let s = domain.trim().toLowerCase().replace(/\.+$/, "");
+  if (/[^\x00-\x7F]/.test(s)) {
+    try {
+      s = new URL("https://" + s).hostname.toLowerCase();
+    } catch {}
+  }
+  return s;
 }
 
 function decodeBase64Url(value) {
@@ -758,7 +764,8 @@ export async function checkLiveDomain(rawDomain, options = {}) {
   const httpResponse = await fetchImpl(jwksUrl, {
     method: "GET",
     redirect: "manual",
-    headers: { accept: "application/json" },
+    cache: "no-store",
+    headers: { accept: "application/json", "cache-control": "no-cache" },
   });
 
   if (httpResponse.status >= 300 && httpResponse.status < 400) {

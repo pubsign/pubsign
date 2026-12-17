@@ -40,7 +40,13 @@ _PROMPT_INJECTION_PATTERNS = [
 def _normalize_domain(domain: str | None) -> str:
     if not isinstance(domain, str):
         return ""
-    return domain.strip().lower().rstrip(".")
+    s = domain.strip().lower().rstrip(".")
+    if any(ord(ch) > 127 for ch in s):
+        try:
+            s = s.encode("idna").decode("ascii").lower().rstrip(".")
+        except Exception:
+            pass
+    return s
 
 
 def _decode_base64url(value: str) -> bytes | None:

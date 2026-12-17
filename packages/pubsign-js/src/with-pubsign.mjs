@@ -9,19 +9,37 @@ export function withPubSign(baseFetch = globalThis.fetch, options = {}) {
   const failClosed = options.failClosed !== false;
 
   return async function pubsignFetch(input, init = {}) {
-    const url = new URL(typeof input === "string" ? input : input.url);
+    const rawUrl = typeof input === "string" ? input : (input instanceof URL ? input.href : input.url);
+    const url = new URL(rawUrl);
     const domain = url.hostname.toLowerCase().replace(/\.$/, "");
     const headers = new Headers(init.headers || {});
     if (!headers.has("Accept-Signature")) headers.set("Accept-Signature", "pubsign");
 
     if (options.verifyBeforeRead) {
-      const checkRes = await baseFetch(`${checkEndpoint}?domain=${encodeURIComponent(domain)}`, { signal: AbortSignal.timeout(5000) });
-      const verdict = await checkRes.json();
-      if (failClosed && !verdict.ok) {
-        throw new Error(`Public Sign check failed for ${domain}: ${verdict.error || "unsigned"}`);
+      if (failClosed && url.protocol !== "https:") {
+        throw new Error(`Public Sign requires https:// (refused ${url.protocol} for ${domain})`);
+      }
+      const checkRes = await baseFetch(`${checkEndpoint}?domain=${encodeURIComponent(domain)}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000)
+      });
+      let verdict = null;
+      try { verdict = await checkRes.json(); } catch {}
+      if (failClosed && (!checkRes.ok || !verdict || !verdict.ok)) {
+        throw new Error(`Public Sign check failed for ${domain}: ${(verdict && verdict.error) || "HTTP " + checkRes.status}`);
       }
     }
     const resp = await baseFetch(input, { ...init, headers });
+    if (options.verifyBeforeRead && failClosed && resp && resp.url) {
+      try {
+        const finalHost = new URL(resp.url).hostname.toLowerCase().replace(/\.$/, "");
+        if (finalHost && finalHost !== domain) {
+          throw new Error(`Cross-origin redirect blocked by Public Sign (${domain} -> ${finalHost})`);
+        }
+      } catch (err) {
+        if (err && String(err.message || "").startsWith("Cross-origin redirect blocked")) throw err;
+      }
+    }
     return resp;
   };
 }

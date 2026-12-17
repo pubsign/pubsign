@@ -9,6 +9,7 @@ export function createPubsignSigner(options) {
   const keyId = String(options.keyId);
   const ttlSeconds = typeof options.ttlSeconds === "number" ? options.ttlSeconds : 300;
   const label = options.label || "sig1";
+  const fixedAuthority = typeof options.authority === "string" && options.authority.trim() ? options.authority.trim() : null;
 
   function signPayload(params) {
     const authority = params.authority;
@@ -51,17 +52,26 @@ export function createPubsignSigner(options) {
 
   async function signResponse(request, response) {
     const url = new URL(request.url);
+    const forwardedHost = request.headers && typeof request.headers.get === "function"
+      ? (request.headers.get("x-forwarded-host") || "").split(",")[0].trim()
+      : "";
+    const authority = fixedAuthority || forwardedHost || url.host;
     const bodyBytes = new Uint8Array(await response.arrayBuffer());
     const signed = signPayload({
-      authority: url.host,
+      authority,
       path: url.pathname,
       body: bodyBytes,
     });
 
     const outHeaders = new Headers(response.headers);
+    outHeaders.delete("content-encoding");
+    outHeaders.set("content-length", String(bodyBytes.byteLength));
     outHeaders.set("content-digest", signed.contentDigest);
     outHeaders.set("signature-input", signed.signatureInput);
     outHeaders.set("signature", signed.signature);
+    if (!outHeaders.has("cache-control")) {
+      outHeaders.set("cache-control", "no-store, no-transform");
+    }
 
     return new Response(bodyBytes, {
       status: response.status,
