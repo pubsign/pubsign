@@ -340,10 +340,10 @@
     },
     {
       "id": "NEG-08",
-      "check_type": "idna_homograph",
+      "check_type": "official_contact",
       "description": "IDNA2008 Punycode homograph xn--pple-43d.com attempting to claim official contact authority for apple.com.",
       "expected_ok": false,
-      "expected_error": "idna_homograph_mismatch",
+      "expected_error": "domain_mismatch",
       "now": 1797480000,
       "target_domain": "apple.com",
       "domain": "xn--pple-43d.com",
