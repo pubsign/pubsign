@@ -115,7 +115,7 @@ assert result["ok"] is True
 
 ## Conformance Test Suite
 
-Both the JavaScript and Python implementations run against the exact same 9 golden test vectors in `conformance/vectors.json`:
+Both the JavaScript and Python implementations run against the exact same 10 golden test vectors in `conformance/vectors.json`:
 
 - `POS-01`: Valid `_pubsign` DNS TXT, matching RFC 7517 JWK, valid RFC 9530 `Content-Digest`, valid RFC 9421 Ed25519 signature over `("content-digest" "@authority" "@path")`.
 - `POS-02`: Valid `is_official_contact` check on an exact matching domain.
