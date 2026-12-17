@@ -21,8 +21,11 @@ classifiers = [
 crypto = ["cryptography>=41.0.0"]
 
 [project.urls]
-Homepage = "https://github.com/pubsign/pubsign"
+Homepage = "https://pubsign.org/"
+Documentation = "https://docs.pubsign.org/"
+Repository = "https://github.com/pubsign/pubsign"
 Specification = "https://datatracker.ietf.org/doc/draft-heggie-pubsign/"
+Security = "https://pubsign.org/.well-known/security.txt"
 
 [tool.setuptools.packages.find]
 where = ["."]

@@ -23,6 +23,10 @@
   "scripts": {
     "test": "node --test test/conformance.test.mjs"
   },
+  "homepage": "https://docs.pubsign.org/",
+  "bugs": {
+    "url": "https://github.com/pubsign/pubsign/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/pubsign/pubsign.git",
