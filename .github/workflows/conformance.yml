@@ -29,6 +29,9 @@ jobs:
       - name: Run JavaScript conformance & middleware tests (10/10)
         run: node --test packages/pubsign-js/test/conformance.test.mjs
 
+      - name: Install Python cryptography backend
+        run: python3 -m pip install --upgrade cryptography
+
       - name: Run Python conformance tests (9/9)
         run: python3 -m unittest discover -s packages/pubsign-py/tests
 
