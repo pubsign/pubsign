@@ -8,7 +8,7 @@ This file lists the canonical reference implementations, endpoints, and tools ma
 | :--- | :--- |
 | Protocol Home | [https://pubsign.org/](https://pubsign.org/) |
 | Live Conformance Suite | [https://pubsign.org/conformance](https://pubsign.org/conformance) |
-| Developer Portal & API Docs | [https://pubsign.org/developers](https://pubsign.org/developers) |
+| Developer Portal & API Docs | [https://docs.pubsign.org/](https://docs.pubsign.org/) |
 | Live Edge Checker API (v1) | `GET https://pubsign.org/api/v1/check?domain=<domain>` |
 | OpenAPI 3.1 Schema | [https://pubsign.org/openapi.json](https://pubsign.org/openapi.json) |
 | Golden Conformance Vectors | [https://pubsign.org/vectors.json](https://pubsign.org/vectors.json) |

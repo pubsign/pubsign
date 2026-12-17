@@ -5,7 +5,7 @@ contact_links:
     about: Do NOT open a public issue for security vulnerabilities. Report privately here or email security@pubsign.org.
   - name: Live Conformance Checker
     url: https://pubsign.org/conformance
-    about: Test any public domain or run all 9 Golden Conformance Vectors in your browser.
+    about: Test any public domain or run all 10 Golden Conformance Vectors in your browser.
   - name: IETF Datatracker
     url: https://datatracker.ietf.org/doc/draft-heggie-pubsign/
     about: Read the official draft-heggie-pubsign-00 Internet-Draft.
