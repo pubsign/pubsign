@@ -10,6 +10,7 @@ Vendor-neutral open-source reference specification, conformance test vectors, an
 Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWKS document at `https://<domain>/.well-known/pubsign`, allowing automated clients, search indexers, browsers, and AI agents to authenticate HTTP Message Signatures (RFC 9421) and Content-Digest headers (RFC 9530) emitted by a domain controller.
 
 - **Website & Conformance Suite:** [https://pubsign.org/](https://pubsign.org/) ([Live Checker](https://pubsign.org/conformance), [API & Developers](https://pubsign.org/developers), [OpenAPI 3.1](https://pubsign.org/openapi.json), [llms.txt](https://pubsign.org/llms.txt))
+- **Remote MCP Server (Zero Auth, \$0):** [`https://mcp.pubsign.org/mcp`](https://mcp.pubsign.org/mcp) (`check_domain`, `get_signed_facts`, `run_conformance_vectors`)
 - **Internet-Draft:** [`draft-heggie-pubsign-00`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
 - **IANA Registration Ticket:** `#1499625` (`_pubsign` DNS TXT node name and `/.well-known/pubsign` Well-Known URI)
 - **Companion Specification:** [SPEC.md](SPEC.md)
@@ -26,10 +27,11 @@ Public Sign proves **domain authorship**, just like TLS/HTTPS proves transport o
 | Path | Description |
 | :--- | :--- |
 | `SPEC.md` | Markdown companion to `draft-heggie-pubsign-00` |
-| `conformance/vectors.json` | 9 deterministic Ed25519 golden positive and negative conformance vectors |
-| `packages/pubsign-js/` | Zero-dependency Node 20+ ESM package (`pubsign`), CLI (`pubsign init` / `pubsign check`), and signing middleware |
-| `packages/pubsign-py/` | Python reference checker package (`pubsign`) |
-| `examples/` | Copy-paste Cloudflare Worker and Next.js App Router signed endpoint templates |
+| `conformance/vectors.json` | 10 deterministic Ed25519 golden positive and negative conformance vectors (`POS-01..02`, `NEG-01..08` including IDNA2008 homograph) |
+| `packages/pubsign-js/` | Zero-dependency Node 20+ ESM package (`pubsign@0.2.0`), CLI (`pubsign init` / `pubsign check`), signing middleware, and `withPubSign` (`pubsign/fetch`) |
+| `packages/pubsign-py/` | Python reference checker package (`pubsign==0.2.0`) |
+| `bench/` | `PubSign-Bench` reproducible benchmark CLI (95% Wilson CI, paired McNemar exact test, Clustered SE) |
+| `examples/` | Copy-paste Cloudflare Worker, Next.js App Router, and SHA-pinned OIDC -> KMS GitHub Action templates |
 | `LICENSE-CODE` | Apache License 2.0 (code) |
 | `LICENSE-SPEC` | CC0 1.0 Universal (specification and vectors) |
 

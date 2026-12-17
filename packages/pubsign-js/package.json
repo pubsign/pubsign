@@ -8,7 +8,7 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "pubsign": "./bin/pubsign.mjs"
+    "pubsign": "bin/pubsign.mjs"
   },
   "exports": {
     ".": "./src/index.mjs",
@@ -25,7 +25,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/pubsign/pubsign.git",
+    "url": "git+https://github.com/pubsign/pubsign.git",
     "directory": "packages/pubsign-js"
   },
   "keywords": [
