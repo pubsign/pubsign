@@ -1,5 +1,10 @@
 # Public Sign (`_pubsign`)
 
+[![Conformance Suite](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml/badge.svg)](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml)
+[![IETF Draft](https://img.shields.io/badge/IETF-draft--heggie--pubsign--00-141413)](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
+[![Spec License: CC0-1.0](https://img.shields.io/badge/Spec-CC0--1.0-297a3a)](LICENSE-SPEC)
+[![Code License: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-297a3a)](LICENSE-CODE)
+
 Vendor-neutral open-source reference specification, conformance test vectors, and zero-dependency libraries for **Public Sign (`_pubsign`) v1**.
 
 Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWKS document at `https://<domain>/.well-known/pubsign`, allowing automated clients, search indexers, browsers, and AI agents to authenticate HTTP Message Signatures (RFC 9421) and Content-Digest headers (RFC 9530) emitted by a domain controller.

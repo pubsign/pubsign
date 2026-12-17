@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "Public Sign (_pubsign): DNS-Anchored Domain Signing Protocol"
+message: "If you reference the Public Sign (_pubsign) specification, IETF Internet-Draft, or Golden Conformance Vectors, please cite it using this metadata."
+type: software
+authors:
+  - family-names: Heggie
+    given-names: D'Andre
+    affiliation: Trooth, LLC
+    email: standards@trooth.co
+repository-code: "https://github.com/pubsign/pubsign"
+url: "https://pubsign.org"
+abstract: "Open DNS-anchored domain signing discovery profile (IETF draft-heggie-pubsign-00) binding DNSSEC _pubsign TXT records to RFC 7517 Ed25519 JWKS, RFC 9530 SHA-256 Content-Digest headers, and RFC 9421 HTTP Message Signatures."
+keywords:
+  - pubsign
+  - rfc9421
+  - rfc9530
+  - rfc8552
+  - dnssec
+  - ed25519
+  - http-message-signatures
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-16"
