@@ -10,7 +10,10 @@ from .checker import (
     validate_pubsign_jwks,
 )
 
+__version__ = "0.2.1"
+
 __all__ = [
+    "__version__",
     "check_content_digest",
     "check_http_message_signature",
     "check_official_contact",

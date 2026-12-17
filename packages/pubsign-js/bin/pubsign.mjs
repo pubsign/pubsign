@@ -8,9 +8,18 @@
  */
 
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkLiveDomain } from "../src/index.mjs";
+
+function getPkgVersion() {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    return pkg.version || "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
 
 function cleanDomain(raw) {
   let s = String(raw || "").trim().toLowerCase().replace(/^https?:\/\//i, "").replace(/[/?#:].*$/, "").replace(/\.+$/, "");
@@ -28,6 +37,7 @@ Usage:
                                                      Generate Ed25519 keypair, DNS TXT, and /.well-known/pubsign
   pubsign check <domain> [--json]                    Run a live DNSSEC + RFC 9421/9530 check on a public domain
   pubsign doctor <domain> [--json]                   Run full 8-point diagnostic with CDN warnings and fix hints
+  pubsign --version                                  Print CLI version
   pubsign --help                                     Show this help message
 
 Examples:
@@ -180,6 +190,10 @@ async function cmdDoctor(args) {
 const [, , cmd, ...rest] = process.argv;
 if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help") {
   printHelp();
+  process.exit(0);
+}
+if (cmd === "--version" || cmd === "-v" || cmd === "version") {
+  console.log(getPkgVersion());
   process.exit(0);
 }
 if (cmd === "init") {

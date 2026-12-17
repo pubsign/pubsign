@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pubsign"
-version = "0.2.0"
+version = "0.2.1"
 description = "Reference Python checker for Public Sign (_pubsign) v1 DNS-anchored HTTP Message Signatures."
 readme = "README.md"
 license = "Apache-2.0"

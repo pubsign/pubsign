@@ -1,6 +1,6 @@
 {
   "name": "pubsign",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Zero-dependency reference checker and RFC 9421/9530 signing middleware for Public Sign (_pubsign) v1.",
   "license": "Apache-2.0",
   "type": "module",
