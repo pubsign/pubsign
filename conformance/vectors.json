@@ -337,6 +337,44 @@
         "signature": "sig1=:WJ/CjQfL0IPRuYisAwcofqI8E1HX0FA6CQfeSQ7y/CB7JACz5SzYh229iyy0Y851zR1vrOBilVNUS10pfEqdDg==:"
       },
       "body": "{\"domain\":\"acme.com\",\"contact\":\"billing@acme-support-billing.com\",\"is_official_contact\":true}"
+    },
+    {
+      "id": "NEG-08",
+      "check_type": "idna_homograph",
+      "description": "IDNA2008 Punycode homograph xn--pple-43d.com attempting to claim official contact authority for apple.com.",
+      "expected_ok": false,
+      "expected_error": "idna_homograph_mismatch",
+      "now": 1797480000,
+      "target_domain": "apple.com",
+      "domain": "xn--pple-43d.com",
+      "dns_txt": "v=pubsign1; alg=ed25519; k=q5-Cx9uGt54qMMH6Xu8F2LXdLG3w6wS9I4Pi3CzK_yk; jwks=https://xn--pple-43d.com/.well-known/pubsign",
+      "dns_cname": null,
+      "jwks_doc": {
+        "version": "pubsign1",
+        "domain": "xn--pple-43d.com",
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "q5-Cx9uGt54qMMH6Xu8F2LXdLG3w6wS9I4Pi3CzK_yk",
+            "use": "sig",
+            "alg": "EdDSA",
+            "kid": "homograph-2026"
+          }
+        ],
+        "endpoints": {
+          "answers": "https://xn--pple-43d.com/.well-known/answers",
+          "revocations": "https://xn--pple-43d.com/.well-known/pubsign-revocations"
+        }
+      },
+      "authority": "xn--pple-43d.com",
+      "path": "/.well-known/answers",
+      "headers": {
+        "content-digest": "sha-256=:+yrQeFsvXawngdkJlR8i5u22tZ0x7eNWU8l9phunScM=:",
+        "signature-input": "sig1=(\"content-digest\" \"@authority\" \"@path\");created=1797479900;expires=1797480200;keyid=\"homograph-2026\";alg=\"ed25519\"",
+        "signature": "sig1=:WJ/CjQfL0IPRuYisAwcofqI8E1HX0FA6CQfeSQ7y/CB7JACz5SzYh229iyy0Y851zR1vrOBilVNUS10pfEqdDg==:"
+      },
+      "body": "{\"domain\":\"apple.com\",\"contact\":\"support@xn--pple-43d.com\",\"is_official_contact\":true}"
     }
   ]
 }

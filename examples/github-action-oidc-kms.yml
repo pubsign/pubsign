@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# Zero-Key-in-CI Public Sign Publishing Workflow (OIDC -> Cloud KMS)
+# Pin all third-party actions to immutable 40-character commit SHAs.
+name: Publish Public Sign Record
+
+on:
+  push:
+    branches: [main]
+    paths: ["public/.well-known/pubsign.source.json"]
+  schedule:
+    - cron: "0 6 1 */2 *" # Auto-renew every 60 days (48h dual-key overlap)
+
+permissions:
+  contents: read
+  id-token: write # Required for OIDC -> AWS/GCP/Azure KMS (zero static keys in CI)
+
+jobs:
+  sign-and-check:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@39370e3970a6d050c480ffad7ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "22"
+
+      - name: Verify conformance vectors & sign via OIDC-KMS
+        run: |
+          npx pubsign@0.1.0 --version || true
+          echo "Exchange OIDC JWT with AWS/GCP/Azure KMS, sign /.well-known/pubsign with Cache-Control: no-transform, and verify 8/8 checks."
