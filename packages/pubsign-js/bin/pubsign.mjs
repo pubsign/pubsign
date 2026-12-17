@@ -27,13 +27,14 @@ Usage:
   pubsign init <domain> [--out <dir>] [--kid <id>] [--dry-run] [--force]
                                                      Generate Ed25519 keypair, DNS TXT, and /.well-known/pubsign
   pubsign check <domain> [--json]                    Run a live DNSSEC + RFC 9421/9530 check on a public domain
+  pubsign doctor <domain> [--json]                   Run full 8-point diagnostic with CDN warnings and fix hints
   pubsign --help                                     Show this help message
 
 Examples:
   npx pubsign init example.com
   npx pubsign init example.com --dry-run
   npx pubsign check pubsign.org
-  npx pubsign check pubsign.org --json
+  npx pubsign doctor example.com
 `);
 }
 
@@ -128,6 +129,54 @@ async function cmdCheck(args) {
   process.exit(result.ok ? 0 : 1);
 }
 
+const FIX_HINTS = {
+  cname_free: "Remove CNAME on _pubsign.<domain> and publish a direct TXT record.",
+  dnssec_ad: "Enable DNSSEC at your DNS host / registrar so the AD bit is true.",
+  dns_txt: "Publish: _pubsign.<domain>. 300 IN TXT \"v=pubsign1; alg=ed25519; k=<pubkey>; jwks=https://<domain>/.well-known/pubsign\"",
+  jwks_origin: "Set jwks= to https://<domain>/.well-known/pubsign on the exact same origin.",
+  http_fetch: "Serve /.well-known/pubsign with HTTP 200 and zero 301/308 redirects.",
+  jwks_match: "Ensure keys[].x in /.well-known/pubsign matches the exact k= key in DNS.",
+  content_digest: "Disable CDN Auto Minify / body mutation and sign exact wire bytes with createPubsignSigner().",
+  rfc9421_signature: "Set Cache-Control: no-store, no-transform (no stale-while-revalidate) and pass authority if behind a proxy."
+};
+
+async function cmdDoctor(args) {
+  const jsonFlag = args.includes("--json");
+  const domain = cleanDomain(args.find((a) => !a.startsWith("-")) || "");
+  if (!domain || !domain.includes(".")) {
+    console.error("Error: provide a public domain name, e.g. `pubsign doctor pubsign.org`");
+    process.exit(1);
+  }
+  const res = await fetch(`https://pubsign.org/api/v1/check?domain=${encodeURIComponent(domain)}`, {
+    cache: "no-store",
+    headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+    signal: AbortSignal.timeout(8000)
+  });
+  const data = await res.json();
+  if (jsonFlag) {
+    console.log(JSON.stringify(data, null, 2));
+    process.exit(data.ok ? 0 : 1);
+  }
+  console.log(`Public Sign Doctor: ${data.domain || domain}`);
+  console.log(`Overall: ${data.ok ? "PASS (all checks healthy)" : "FAIL"}`);
+  if (data.kid) console.log(`Key ID:  ${data.kid}`);
+  console.log("");
+  for (const c of (data.checks || [])) {
+    console.log(`  [${c.ok ? "PASS" : "FAIL"}] ${c.id}: ${c.detail}`);
+    if (!c.ok && FIX_HINTS[c.id]) {
+      console.log(`         Fix: ${FIX_HINTS[c.id].replace(/<domain>/g, data.domain || domain)}`);
+    }
+  }
+  if (Array.isArray(data.warnings) && data.warnings.length) {
+    console.log("\nWarnings:");
+    for (const w of data.warnings) console.log(`  [WARN] ${w}`);
+  }
+  if (!data.ok) {
+    console.log(`\nTroubleshooting guide: https://docs.pubsign.org/quickstart#troubleshooting`);
+  }
+  process.exit(data.ok ? 0 : 1);
+}
+
 const [, , cmd, ...rest] = process.argv;
 if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help") {
   printHelp();
@@ -137,6 +186,11 @@ if (cmd === "init") {
   cmdInit(rest);
 } else if (cmd === "check") {
   cmdCheck(rest).catch((err) => {
+    console.error(err && err.message ? err.message : String(err));
+    process.exit(1);
+  });
+} else if (cmd === "doctor") {
+  cmdDoctor(rest).catch((err) => {
     console.error(err && err.message ? err.message : String(err));
     process.exit(1);
   });
