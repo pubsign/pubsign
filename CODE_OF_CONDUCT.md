@@ -17,7 +17,7 @@ Unacceptable behavior includes harassment, trolling, insulting comments, publish
 
 ## Enforcement
 
-Instances of abusive, harassing, or unacceptable behavior may be reported to the maintainers at `standards@trooth.co`. All reports are reviewed promptly and confidentially.
+Instances of abusive, harassing, or unacceptable behavior may be reported to the maintainers at `conduct@pubsign.org`. All reports are reviewed promptly and confidentially.
 
 ## Attribution
 

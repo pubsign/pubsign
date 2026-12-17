@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Report security issues in the `_pubsign` specification, conformance vectors, or reference packages privately to `security@trooth.co`.
+Report security issues in the `_pubsign` specification, conformance vectors, or reference packages privately to `security@pubsign.org`.
 
 Do not open public GitHub issues for suspected cryptographic flaws, parser bypasses, or DNSSEC downgrade issues.
 

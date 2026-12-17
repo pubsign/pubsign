@@ -22,4 +22,4 @@ Any individual, open-source project, browser, or commercial vendor may freely im
 
 ## Reporting Brand Abuse or Package Spoofing
 
-Report typosquatted packages, spoofed extensions, or misleading conformance claims to `standards@trooth.co` or `security@trooth.co`.
+Report typosquatted packages, spoofed extensions, or misleading conformance claims to `trademark@pubsign.org` or `security@pubsign.org`.

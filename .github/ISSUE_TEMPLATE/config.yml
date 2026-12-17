@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Report a Security Vulnerability (Private)
     url: https://github.com/pubsign/pubsign/security/advisories/new
-    about: Do NOT open a public issue for security vulnerabilities. Report privately here or email security@trooth.co.
+    about: Do NOT open a public issue for security vulnerabilities. Report privately here or email security@pubsign.org.
   - name: Live Conformance Checker
     url: https://pubsign.org/conformance
     about: Test any public domain or run all 9 Golden Conformance Vectors in your browser.
