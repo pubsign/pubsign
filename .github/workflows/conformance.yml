@@ -36,8 +36,8 @@ jobs:
       - name: Run JavaScript conformance & middleware tests (10/10)
         run: node --test packages/pubsign-js/test/conformance.test.mjs
 
-      - name: Install Python cryptography backend (pinned)
-        run: python3 -m pip install --no-cache-dir cryptography==44.0.1
+      - name: Install Python cryptography backend (hash-pinned)
+        run: python3 -m pip install --no-cache-dir --require-hashes -r .github/requirements-ci.txt
 
       - name: Run Python conformance tests (10/10)
         run: python3 -m unittest discover -s packages/pubsign-py/tests
