@@ -14,7 +14,7 @@ The following brand identifiers are owned by **Trooth, LLC** (IANA Change Contro
 
 ## Permitted Fair Use and Conformance Claims
 
-Any individual, open-source project, browser, or commercial vendor may freely implement `draft-heggie-pubsign-00` and state that their software implements or is conformant with **Public Sign (`_pubsign`) v1**, provided that:
+Any individual, open-source project, browser, or commercial vendor may freely implement `draft-heggie-pubsign-01` and state that their software implements or is conformant with **Public Sign (`_pubsign`) v1**, provided that:
 
 1. **Full Conformance Required:** The implementation passes 100% of the positive and negative test vectors in [conformance/vectors.json](conformance/vectors.json) (`POS-01` through `POS-02` and `NEG-01` through `NEG-07`), including strict CNAME prohibition, redirect blocking, Unicode BiDi hygiene, and exact-domain binding.
 2. **No Implied Endorsement or Official Status:** Third-party projects, forks, packages, and websites must not present themselves as the "Official Public Sign" specification, registry, or browser extension, and must not register confusingly similar package names or domains.

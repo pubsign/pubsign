@@ -1,9 +1,9 @@
 # Public Sign (`_pubsign`) Version 1 Specification
 
-Companion Markdown specification to Internet-Draft `draft-heggie-pubsign-00` ([IETF Datatracker](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)) and IANA registration ticket `#1499625`.
+Companion Markdown specification to Internet-Draft `draft-heggie-pubsign-01` ([IETF Datatracker](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)) and IANA registration ticket `#1499625`.
 
 - **Specification License:** CC0-1.0 Universal ([LICENSE-SPEC](LICENSE-SPEC))
-- **Status:** Informational Internet-Draft (`draft-heggie-pubsign-00`)
+- **Status:** Informational Internet-Draft (`draft-heggie-pubsign-01`)
 - **Supersedes:** `draft-heggie-minds-00` (withdrawn following Well-Known URI expert review)
 
 ## 1. Overview and Trust Boundary
@@ -135,8 +135,8 @@ Domain controllers `MUST NOT` publish root `_pubsign` records for shared multi-t
 
 ## 10. IANA Considerations (Ticket `#1499625`)
 
-- **Well-Known URIs Registry (RFC 8615):** URI suffix `pubsign`, status `provisional`, referencing `draft-heggie-pubsign-00`.
-- **Globally Scoped DNS Node Names Registry (RFC 8552):** RR Type `TXT`, Node Name `_pubsign`, referencing `draft-heggie-pubsign-00` Section 3.
+- **Well-Known URIs Registry (RFC 8615):** URI suffix `pubsign`, status `provisional`, referencing `draft-heggie-pubsign-01`.
+- **Globally Scoped DNS Node Names Registry (RFC 8552):** RR Type `TXT`, Node Name `_pubsign`, referencing `draft-heggie-pubsign-01` Section 3.
 
 ## 11. Normative References
 

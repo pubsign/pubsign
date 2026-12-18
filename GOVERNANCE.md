@@ -2,7 +2,7 @@
 
 ## Change Control
 
-Public Sign (`_pubsign`) is published as an IETF Independent Stream Internet-Draft (`draft-heggie-pubsign-00`). Trooth, LLC (`standards@pubsign.org`) is the IANA Change Controller for the `_pubsign` DNS underscore label and the `pubsign` Well-Known URI.
+Public Sign (`_pubsign`) is published as an IETF Independent Stream Internet-Draft (`draft-heggie-pubsign-01`). Trooth, LLC (`standards@pubsign.org`) is the IANA Change Controller for the `_pubsign` DNS underscore label and the `pubsign` Well-Known URI.
 
 ## Versioning and Stability
 

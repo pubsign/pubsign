@@ -3,7 +3,7 @@
 [![Conformance Suite](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml/badge.svg)](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml)
 [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.pubsign%2Fpubsign-297a3a)](https://registry.modelcontextprotocol.io/v0/servers?search=pubsign)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pubsign/pubsign/badge)](https://scorecard.dev/viewer/?uri=github.com/pubsign/pubsign)
-[![IETF Draft](https://img.shields.io/badge/IETF-draft--heggie--pubsign--00-141413)](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
+[![IETF Draft](https://img.shields.io/badge/IETF-draft--heggie--pubsign--01-141413)](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
 [![Spec License: CC0-1.0](https://img.shields.io/badge/Spec-CC0--1.0-297a3a)](LICENSE-SPEC)
 [![Code License: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-297a3a)](LICENSE-CODE)
 
@@ -13,7 +13,7 @@ Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWK
 
 - **Website & Documentation:** [https://pubsign.org/](https://pubsign.org/) ([Docs](https://docs.pubsign.org/), [Platforms & CMS](https://docs.pubsign.org/platforms), [Status](https://status.pubsign.org/), [JSON Schema](https://pubsign.org/schemas/pubsign-v1.json), [OpenAPI 3.1](https://pubsign.org/openapi.json), [llms-full.txt](https://docs.pubsign.org/llms-full.txt))
 - **Remote MCP Server (Zero Auth, \$0):** [`https://mcp.pubsign.org/mcp`](https://mcp.pubsign.org/mcp) (`check_domain`, `get_signed_facts`, `run_conformance_vectors`, manifest: [`server.json`](server.json))
-- **Internet-Draft:** [`draft-heggie-pubsign-00`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/) (next revision RFCXML v3: [`spec/draft-heggie-pubsign-01.xml`](spec/draft-heggie-pubsign-01.xml))
+- **Internet-Draft:** [`draft-heggie-pubsign-01`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/) (RFCXML v3 source: [`spec/draft-heggie-pubsign-01.xml`](spec/draft-heggie-pubsign-01.xml))
 - **IANA Registration Tickets:** `#1499625` (RFC 8552 `_pubsign` DNS TXT) and `#1499710` (RFC 8615 `/.well-known/pubsign` Well-Known URI)
 - **Companion Specification:** [SPEC.md](SPEC.md)
 - **Canonical Implementations:** [IMPLEMENTATIONS.md](IMPLEMENTATIONS.md)
@@ -48,7 +48,7 @@ Public Sign proves **domain authorship**, just like TLS/HTTPS proves transport o
 
 | Path | Description |
 | :--- | :--- |
-| `SPEC.md` | Markdown companion to `draft-heggie-pubsign-00` |
+| `SPEC.md` | Markdown companion to `draft-heggie-pubsign-01` |
 | `spec/draft-heggie-pubsign-01.xml` | RFCXML v3 Internet-Draft revision (`-01`) for IETF Datatracker |
 | `server.json` | Official MCP Registry manifest (`io.github.pubsign/pubsign`) |
 | `conformance/vectors.json` | 10 deterministic Ed25519 golden positive and negative conformance vectors (`POS-01` to `POS-02`, `NEG-01` to `NEG-08` including IDNA2008 homograph) |

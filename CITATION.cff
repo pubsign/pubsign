@@ -9,7 +9,7 @@ authors:
     email: standards@pubsign.org
 repository-code: "https://github.com/pubsign/pubsign"
 url: "https://pubsign.org"
-abstract: "Open DNS-anchored domain signing discovery profile (IETF draft-heggie-pubsign-00) binding DNSSEC _pubsign TXT records to RFC 7517 Ed25519 JWKS, RFC 9530 SHA-256 Content-Digest headers, and RFC 9421 HTTP Message Signatures."
+abstract: "Open DNS-anchored domain signing discovery profile (IETF draft-heggie-pubsign-01) binding DNSSEC _pubsign TXT records to RFC 7517 Ed25519 JWKS, RFC 9530 SHA-256 Content-Digest headers, and RFC 9421 HTTP Message Signatures."
 keywords:
   - pubsign
   - rfc9421
