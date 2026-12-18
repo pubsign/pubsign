@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude"
+     category="info"
+     docName="draft-heggie-pubsign-01"
+     ipr="trust200902"
+     submissionType="independent"
+     consensus="false"
+     version="3">
+  <front>
+    <title abbrev="Public Sign (_pubsign) v1">Public Sign (_pubsign): DNS-Anchored Domain Signing Discovery for Automated Clients</title>
+    <seriesInfo name="Internet-Draft" value="draft-heggie-pubsign-01"/>
+    <author fullname="D'Andre Heggie" initials="D." surname="Heggie">
+      <organization>Public Sign Contributors</organization>
+      <address>
+        <email>standards@trooth.co</email>
+        <uri>https://pubsign.org</uri>
+      </address>
+    </author>
+    <date year="2026" month="December" day="18"/>
+    <area>Applications and Real-Time</area>
+    <keyword>DNS</keyword>
+    <keyword>HTTP Message Signatures</keyword>
+    <keyword>RFC 9421</keyword>
+    <keyword>RFC 9530</keyword>
+    <keyword>Ed25519</keyword>
+    <keyword>AI Agents</keyword>
+    <abstract>
+      <t>This document specifies Public Sign (_pubsign) version 1, a minimal, vendor-neutral discovery profile that binds a DNS TXT record at "_pubsign.&lt;domain&gt;" to an HTTPS Well-Known JSON Web Key Set (JWKS) document at "/.well-known/pubsign". Automated clients, AI agents, search indexers, and browsers use this binding to authenticate HTTP Message Signatures (RFC 9421) and digest fields (RFC 9530) emitted by a domain controller for official public records. Public Sign is the server-to-client counterpart to client-to-server HTTP bot authentication (such as IETF webbotauth), reusing the same RFC 9421 and JWKS primitives.</t>
+    </abstract>
+  </front>
+  <middle>
+    <section anchor="introduction">
+      <name>Introduction</name>
+      <t>Automated clients, AI agents, search indexers, and browsers frequently retrieve factual statements from public websites without a lightweight, vendor-neutral way to confirm that a specific domain controller signed an HTTP response. Standard TLS protects the transport channel, while Public Sign (_pubsign) enables object-level cryptographic authentication anchored directly to the origin domain's DNS zone.</t>
+      <t>Public Sign v1 pairs two minimal IANA registry allocations: an underscored DNS TXT attribute leaf ("_pubsign") per <xref target="RFC8552"/> and a single Well-Known URI ("pubsign") per <xref target="RFC8615"/>. Auxiliary same-origin endpoints are discovered from the "/.well-known/pubsign" document rather than requesting additional top-level Well-Known URI suffixes.</t>
+      <t>Reference documentation, a Draft 2020-12 JSON Schema, 10 deterministic Golden Conformance Vectors (CC0-1.0), and six open-source Apache-2.0 SDK implementations (JavaScript/TypeScript, Python, Go, Rust, PHP, and Java) are maintained at https://pubsign.org and https://github.com/pubsign.</t>
+    </section>
+
+    <section anchor="conventions">
+      <name>Conventions and Terminology</name>
+      <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
+    </section>
+
+    <section anchor="dns-discovery">
+      <name>DNS Discovery Record (_pubsign)</name>
+      <t>A participating domain controller publishes a TXT resource record at "_pubsign.&lt;domain&gt;" (for example, "_pubsign.example.com"). The TXT record value MUST stay strictly under 255 octets so it fits in a single DNS character-string without multi-string reassembly ambiguity. CNAME records at "_pubsign.&lt;domain&gt;" MUST NOT be followed; a consumer observing a CNAME MUST fail closed.</t>
+      <section anchor="abnf">
+        <name>ABNF Grammar</name>
+        <t>The TXT record value uses semicolon-delimited tag-value pairs defined in ABNF <xref target="RFC5234"/> referencing the URI production of <xref target="RFC3986"/>:</t>
+        <sourcecode type="abnf"><![CDATA[
+pubsign-txt = "v=pubsign1" *( ";" *WSP tag-value )
+tag-value   = alg-tag / key-tag / jwks-tag / ext-tag
+alg-tag     = "alg=" ( "ed25519" / "ml-dsa-65" )
+key-tag     = "k=" 1*( ALPHA / DIGIT / "-" / "_" )
+jwks-tag    = "jwks=" URI
+ext-tag     = 1*( ALPHA / DIGIT / "_" ) "=" 1*( %x21-3A / %x3C-7E )
+]]></sourcecode>
+      </section>
+      <section anchor="key-rollover">
+        <name>Key Rollover and Algorithm Agility</name>
+        <t>In steady state, a domain publishes one active "v=pubsign1" TXT record at "_pubsign.&lt;domain&gt;". During planned key rollover, a domain MAY publish up to two valid "v=pubsign1" TXT records simultaneously (active and next), each referencing the same origin "jwks=" URL. Compact Ed25519 public keys <xref target="RFC8032"/> are carried inline in base64url encoding under "k=". Larger post-quantum public keys (such as ML-DSA-65) are carried in the HTTPS JWKS document referenced by "jwks=".</t>
+      </section>
+    </section>
+
+    <section anchor="well-known">
+      <name>Well-Known URI (/.well-known/pubsign)</name>
+      <t>The domain controller serves a UTF-8 JSON document <xref target="RFC8259"/> at "https://&lt;domain&gt;/.well-known/pubsign" with media type "application/json; charset=utf-8". Redirects (HTTP 3xx) MUST NOT be followed; consumers MUST fail closed on HTTP downgrade or off-origin redirects. The JSON Schema for this document is published at https://pubsign.org/schemas/pubsign-v1.json.</t>
+      <t>The document MUST include a "keys" array containing one or more RFC 7517 JSON Web Keys <xref target="RFC7517"/> matching the key material anchored in "_pubsign.&lt;domain&gt;". For Ed25519 keys, each JWK carries "kty": "OKP", "crv": "Ed25519", "use": "sig", "kid", and base64url "x".</t>
+    </section>
+
+    <section anchor="http-signatures">
+      <name>HTTP Message Signatures and Content Integrity</name>
+      <t>Signed HTTP responses MUST carry an RFC 9530 "Content-Digest" header using "sha-256" computed over the exact response body bytes <xref target="RFC9530"/>, together with RFC 9421 "Signature-Input" and "Signature" headers <xref target="RFC9421"/> covering at minimum "content-digest", "@authority", and "@path", with explicit "created", "expires", "keyid", and "alg" parameters.</t>
+      <t>Origin servers and CDNs serving signed responses MUST NOT serve expired signatures via "stale-while-revalidate" or "stale-if-error". Recommended cache headers are "Cache-Control: no-store, no-transform" or a short bounded "max-age" strictly less than the signature validity window with "must-revalidate".</t>
+    </section>
+
+    <section anchor="webbotauth-interop">
+      <name>Relationship to IETF Web Bot Auth</name>
+      <t>The IETF Web Bot Auth (webbotauth) working group standardizes client-to-server HTTP Message Signatures (RFC 9421) so automated clients prove their operator identity to origin servers via Well-Known JWKS key directories. Public Sign (_pubsign) provides the symmetric server-to-client layer: origin domains sign HTTP responses using RFC 9421 and RFC 9530 anchored to DNS "_pubsign" and "/.well-known/pubsign". Together, webbotauth and _pubsign provide mutual cryptographic authentication between AI agents and web publishers without requiring a centralized certificate authority or intermediary.</t>
+    </section>
+
+    <section anchor="security">
+      <name>Security Considerations</name>
+      <t>Public Sign proves domain authorship of HTTP response bytes, analogous to TLS proving transport origin. A valid signature never asserts factual truthfulness, reputation, or third-party endorsement. Consumers MUST treat signed payloads as untrusted data for prompt-injection defenses, enforce IDNA2008 ASCII (A-label) normalization to prevent homograph spoofing, enforce exact domain matching for authority claims, and fail closed on DNSSEC validation failure when DNSSEC policy requires AD=1, CNAME delegation at "_pubsign", off-origin JWKS URLs, expired signatures, or digest mismatches.</t>
+    </section>
+
+    <section anchor="iana">
+      <name>IANA Considerations</name>
+      <section anchor="iana-well-known">
+        <name>Well-Known URI Registration</name>
+        <t>Per <xref target="RFC8615"/>, IANA is requested to register the following entry in the "Well-Known URIs" registry (tracked under IANA ticket #1499710):</t>
+        <dl>
+          <dt>URI Suffix:</dt><dd>pubsign</dd>
+          <dt>Change Controller:</dt><dd>Public Sign Contributors &lt;standards@trooth.co&gt; (https://pubsign.org)</dd>
+          <dt>Specification Document(s):</dt><dd>This document (draft-heggie-pubsign-01) and https://pubsign.org/spec</dd>
+          <dt>Status:</dt><dd>provisional</dd>
+          <dt>Related Information:</dt><dd>Publishes the domain's RFC 7517 public signing keys and same-origin discovery endpoints paired with the _pubsign DNS TXT record. JSON Schema: https://pubsign.org/schemas/pubsign-v1.json.</dd>
+        </dl>
+      </section>
+      <section anchor="iana-dns">
+        <name>Underscored and Globally Scoped DNS Node Name Registration</name>
+        <t>Per <xref target="RFC8552"/>, IANA is requested to register the following entry in the "Underscored and Globally Scoped DNS Node Names" registry (tracked under IANA ticket #1499625):</t>
+        <table>
+          <thead>
+            <tr><th>RR Type</th><th>_NODE NAME</th><th>Reference</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>TXT</td><td>_pubsign</td><td>This document, Section 3</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+  </middle>
+  <back>
+    <references>
+      <name>Normative References</name>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.3986.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5234.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7517.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8032.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8174.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8259.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8552.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8615.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.9421.xml"/>
+      <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.9530.xml"/>
+    </references>
+  </back>
+</rfc>

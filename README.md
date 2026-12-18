@@ -1,6 +1,7 @@
 # Public Sign (`_pubsign`)
 
 [![Conformance Suite](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml/badge.svg)](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pubsign/pubsign/badge)](https://scorecard.dev/viewer/?uri=github.com/pubsign/pubsign)
 [![IETF Draft](https://img.shields.io/badge/IETF-draft--heggie--pubsign--00-141413)](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
 [![Spec License: CC0-1.0](https://img.shields.io/badge/Spec-CC0--1.0-297a3a)](LICENSE-SPEC)
 [![Code License: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-297a3a)](LICENSE-CODE)
@@ -9,10 +10,10 @@ Vendor-neutral open-source reference specification, conformance test vectors, an
 
 Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWKS document at `https://<domain>/.well-known/pubsign`, allowing automated clients, search indexers, browsers, and AI agents to authenticate HTTP Message Signatures (RFC 9421) and Content-Digest headers (RFC 9530) emitted by a domain controller.
 
-- **Website & Documentation:** [https://pubsign.org/](https://pubsign.org/) ([Docs](https://docs.pubsign.org/), [Platforms & CMS](https://docs.pubsign.org/platforms), [Status](https://status.pubsign.org/), [OpenAPI 3.1](https://pubsign.org/openapi.json), [llms-full.txt](https://docs.pubsign.org/llms-full.txt))
-- **Remote MCP Server (Zero Auth, \$0):** [`https://mcp.pubsign.org/mcp`](https://mcp.pubsign.org/mcp) (`check_domain`, `get_signed_facts`, `run_conformance_vectors`)
-- **Internet-Draft:** [`draft-heggie-pubsign-00`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
-- **IANA Registration Ticket:** `#1499625` (`_pubsign` DNS TXT node name and `/.well-known/pubsign` Well-Known URI)
+- **Website & Documentation:** [https://pubsign.org/](https://pubsign.org/) ([Docs](https://docs.pubsign.org/), [Platforms & CMS](https://docs.pubsign.org/platforms), [Status](https://status.pubsign.org/), [JSON Schema](https://pubsign.org/schemas/pubsign-v1.json), [OpenAPI 3.1](https://pubsign.org/openapi.json), [llms-full.txt](https://docs.pubsign.org/llms-full.txt))
+- **Remote MCP Server (Zero Auth, \$0):** [`https://mcp.pubsign.org/mcp`](https://mcp.pubsign.org/mcp) (`check_domain`, `get_signed_facts`, `run_conformance_vectors`, manifest: [`server.json`](server.json))
+- **Internet-Draft:** [`draft-heggie-pubsign-00`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/) (next revision RFCXML v3: [`spec/draft-heggie-pubsign-01.xml`](spec/draft-heggie-pubsign-01.xml))
+- **IANA Registration Tickets:** `#1499625` (RFC 8552 `_pubsign` DNS TXT) and `#1499710` (RFC 8615 `/.well-known/pubsign` Well-Known URI)
 - **Companion Specification:** [SPEC.md](SPEC.md)
 - **Canonical Implementations:** [IMPLEMENTATIONS.md](IMPLEMENTATIONS.md)
 - **Security & Brand Policy:** [SECURITY.md](SECURITY.md), [GOVERNANCE.md](GOVERNANCE.md), [TRADEMARK.md](TRADEMARK.md)
@@ -27,9 +28,11 @@ Public Sign proves **domain authorship**, just like TLS/HTTPS proves transport o
 | Path | Description |
 | :--- | :--- |
 | `SPEC.md` | Markdown companion to `draft-heggie-pubsign-00` |
+| `spec/draft-heggie-pubsign-01.xml` | RFCXML v3 Internet-Draft revision (`-01`) for IETF Datatracker |
+| `server.json` | Official MCP Registry manifest (`io.github.pubsign/pubsign`) |
 | `conformance/vectors.json` | 10 deterministic Ed25519 golden positive and negative conformance vectors (`POS-01` to `POS-02`, `NEG-01` to `NEG-08` including IDNA2008 homograph) |
-| `packages/pubsign-js/` | Zero-dependency Node 20+ ESM package (`pubsign@0.2.0`), CLI (`pubsign init` / `pubsign check`), signing middleware, and `withPubSign` (`pubsign/fetch`) |
-| `packages/pubsign-py/` | Python reference checker package (`pubsign==0.2.0`) |
+| `packages/pubsign-js/` | Zero-dependency Node 20+ ESM package (`pubsign@0.2.1`), CLI (`pubsign init` / `pubsign doctor` / `pubsign check`), signing middleware, and `withPubSign` (`pubsign/fetch`) |
+| `packages/pubsign-py/` | Python 3.10+ reference checker package (`pubsign==0.2.1`) |
 | `bench/` | `PubSign-Bench` reproducible benchmark CLI (95% Wilson CI, paired McNemar exact test, Clustered SE) |
 | `examples/` | Copy-paste Cloudflare Worker, Next.js App Router, and SHA-pinned OIDC -> KMS GitHub Action templates |
 | `LICENSE-CODE` | Apache License 2.0 (code) |
