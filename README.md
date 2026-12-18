@@ -1,6 +1,7 @@
 # Public Sign (`_pubsign`)
 
 [![Conformance Suite](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml/badge.svg)](https://github.com/pubsign/pubsign/actions/workflows/conformance.yml)
+[![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.pubsign%2Fpubsign-297a3a)](https://registry.modelcontextprotocol.io/v0/servers?search=pubsign)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pubsign/pubsign/badge)](https://scorecard.dev/viewer/?uri=github.com/pubsign/pubsign)
 [![IETF Draft](https://img.shields.io/badge/IETF-draft--heggie--pubsign--00-141413)](https://datatracker.ietf.org/doc/draft-heggie-pubsign/)
 [![Spec License: CC0-1.0](https://img.shields.io/badge/Spec-CC0--1.0-297a3a)](LICENSE-SPEC)
@@ -18,6 +19,26 @@ Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWK
 - **Canonical Implementations:** [IMPLEMENTATIONS.md](IMPLEMENTATIONS.md)
 - **Security & Brand Policy:** [SECURITY.md](SECURITY.md), [GOVERNANCE.md](GOVERNANCE.md), [TRADEMARK.md](TRADEMARK.md)
 - **Dual License:** Reference code is licensed under [Apache-2.0](LICENSE-CODE) (with explicit patent grant); the specification and conformance vectors are dedicated to the public domain under [CC0-1.0](LICENSE-SPEC).
+
+## Connect via MCP (`io.github.pubsign/pubsign`)
+
+Public Sign is published in the [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=pubsign) as a zero-auth remote Streamable HTTP server (`https://mcp.pubsign.org/mcp`).
+
+**Claude Code:**
+```bash
+claude mcp add --transport http pubsign https://mcp.pubsign.org/mcp
+```
+
+**Cursor (`.cursor/mcp.json`) / VS Code (`.vscode/mcp.json`):**
+```json
+{
+  "mcpServers": {
+    "pubsign": {
+      "url": "https://mcp.pubsign.org/mcp"
+    }
+  }
+}
+```
 
 ## Trust Boundary
 
