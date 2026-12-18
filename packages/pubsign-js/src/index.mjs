@@ -21,7 +21,14 @@ function normalizeDomain(domain) {
   if (typeof domain !== "string") {
     return "";
   }
-  let s = domain.trim().toLowerCase().replace(/\.+$/, "");
+  let s = domain.trim().toLowerCase();
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 46) {
+    end -= 1;
+  }
+  if (end !== s.length) {
+    s = s.slice(0, end);
+  }
   if (/[^\x00-\x7F]/.test(s)) {
     try {
       s = new URL("https://" + s).hostname.toLowerCase();
