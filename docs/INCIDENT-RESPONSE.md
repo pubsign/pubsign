@@ -16,4 +16,4 @@ Operational runbook for planned Ed25519 key rotation and emergency compromise re
 2. Add the compromised `kid` to `revoked_kids[]` (and set `status: "revoked"`) in `/.well-known/pubsign`.
 3. Purge CDN/edge caches for `/.well-known/pubsign` and signed endpoints.
 4. Confirm live revocation with `npx pubsign doctor <domain>`.
-5. For `pubsign.org` root-key incidents: Trooth, LLC commits to 24-hour revocation and a public postmortem within 72 hours (`security@pubsign.org` / `security@trooth.co`).
+5. For `pubsign.org` root-key incidents: Trooth, LLC commits to 24-hour revocation and a public postmortem within 72 hours (`security@trooth.co`).

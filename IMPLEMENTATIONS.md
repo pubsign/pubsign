@@ -29,18 +29,20 @@ This file lists the canonical reference implementations, AI integrations, endpoi
 | PHP 8.1+ | [pubsign/pubsign-php](https://github.com/pubsign/pubsign-php) | [Packagist (`pubsign/pubsign`)](https://packagist.org/packages/pubsign/pubsign) | Apache-2.0 |
 | Java 17+ | [pubsign/pubsign-java](https://github.com/pubsign/pubsign-java) | [Maven Central (`org.pubsign:pubsign`)](https://central.sonatype.com/artifact/org.pubsign/pubsign) | Apache-2.0 |
 
-## Formal Specifications (Research Preview)
+## Contract Stubs (Research Preview)
 
 | Language / Proof Assistant | Repository | Status | License |
 | :--- | :--- | :--- | :--- |
-| Rattle / AnTT (Anthropic) | [pubsign/pubsign-rattle](https://github.com/pubsign/pubsign-rattle) | Research Preview (Formal Spec, non-production) | Apache-2.0 |
+| Rattle / AnTT (Anthropic) | [pubsign/pubsign-rattle](https://github.com/pubsign/pubsign-rattle) | Research Preview (Contract Stubs, non-production; not an independent third-party audit) | Apache-2.0 |
 
-## Live Production Adopters (`8/8 PASS_DNSSEC`)
+## Reference Deployments (Maintainer-Operated, `8/8 PASS_DNSSEC`)
+
+The following two domains are operated by the protocol maintainer (Trooth, LLC) as live reference deployments. Independent third-party production deployments are welcome via Pull Request below.
 
 | Domain | Role | DNS Anchor |
 | :--- | :--- | :--- |
-| `pubsign.org` | Protocol home and reference discovery anchor | `_pubsign.pubsign.org` |
-| `trooth.co` | Protocol steward (Trooth, LLC) | `_pubsign.trooth.co` |
+| `pubsign.org` | Protocol home and reference discovery anchor (maintainer-operated) | `_pubsign.pubsign.org` |
+| `trooth.co` | Protocol steward (Trooth, LLC, maintainer-operated) | `_pubsign.trooth.co` |
 
 ## Adding a Conformant Implementation or Adopter
 

@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Report security issues in the `_pubsign` specification, conformance vectors, or reference packages privately to `security@pubsign.org`.
+Report security issues in the `_pubsign` specification, conformance vectors, or reference packages privately to `security@trooth.co`.
 
 Do not open public GitHub issues for suspected cryptographic flaws, parser bypasses, or DNSSEC downgrade issues.
 
@@ -29,7 +29,7 @@ Out of scope:
 
 ## Safe Harbor
 
-Trooth, LLC authorizes good-faith security research conducted in accordance with this policy and our RFC 9116 disclosure file (`https://pubsign.org/.well-known/security.txt`). We will not pursue legal action against researchers who avoid accessing other users' data, avoid service disruption, and report findings promptly to `security@pubsign.org`.
+Trooth, LLC authorizes good-faith security research conducted in accordance with this policy and our RFC 9116 disclosure file (`https://pubsign.org/.well-known/security.txt`). We will not pursue legal action against researchers who avoid accessing other users' data, avoid service disruption, and report findings promptly to `security@trooth.co`.
 
 ## Export Classification Notice (EAR)
 

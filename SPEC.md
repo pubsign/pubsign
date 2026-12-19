@@ -138,12 +138,46 @@ A `/.well-known/pubsign` document `MAY` include an `official_contacts` JSON arra
 
 Domain controllers `MUST NOT` publish root `_pubsign` records for shared multi-tenant hosting suffixes unless they control the entire public suffix boundary.
 
-## 10. IANA Considerations (Ticket `#1499625`)
+## 10. Portable Envelopes (`pubsign.envelope.v1`)
 
-- **Well-Known URIs Registry (RFC 8615):** URI suffix `pubsign`, status `provisional`, referencing `draft-heggie-pubsign-01`.
-- **Globally Scoped DNS Node Names Registry (RFC 8552):** RR Type `TXT`, Node Name `_pubsign`, referencing `draft-heggie-pubsign-01` Section 3.
+A detached `pubsign.envelope.v1` JSON object binds a payload digest to a domain's Ed25519 key for offline or archival checking:
 
-## 11. Normative References
+- **Required fields:** `schema` (`"pubsign.envelope.v1"`), `domain` (ASCII hostname), `kid` (key identifier), `payload_sha256` (lowercase 64-hex SHA-256 of detached payload bytes), `signed_at` (RFC 3339 UTC timestamp), and `signature` (base64 Ed25519 signature).
+- **Optional `witness_proof`:** RFC 9162 Merkle inclusion proof (`leaf_index`, `tree_size`, `siblings[]`, `root_sha256`) proving existence prior to key rotation.
+- Consumers `MUST` reject malformed envelopes with `envelope_invalid` and payload hash mismatches with `digest_mismatch`.
+
+## 11. Conformance Receipts (`pubsign.receipt.v1`)
+
+A `pubsign.receipt.v1` JSON object provides a deterministic, PII-free evidence record of a live check:
+
+- **Required fields:** `schema` (`"pubsign.receipt.v1"`), `pii_free` (`true`), `domain`, `kid` (string or `null`), `dnssec_ad` (boolean), `captured_at_utc` (RFC 3339 UTC timestamp), `checks` (array of `{ id, ok, detail }`), and `evidence_sha256` (lowercase 64-hex SHA-256 over the canonical JSON core excluding `evidence_sha256`).
+- Offline checkers `MUST` recompute `evidence_sha256` locally and flag any mismatch as receipt tampering.
+
+## 12. Canonical Error Codes
+
+Conformant tools, REST APIs, and MCP servers `SHOULD` emit the following canonical machine-readable error codes:
+
+- **DNS & Discovery:** `no_pubsign_txt`, `cname_forbidden`, `malformed_txt`, `dns_servfail_or_dnssec_bogus`, `jwks_origin_mismatch`
+- **HTTP & Transport:** `redirect_blocked`, `waf_challenge_blocked`, `http_error`, `response_too_large`
+- **Digest & Signature:** `digest_mismatch`, `signature_invalid`, `signature_expired`, `key_revoked`
+- **Identity, Envelopes & Input Policy:** `domain_mismatch`, `homograph_rejected`, `unsafe_payload`, `envelope_invalid`, `ip_literal_blocked`, `pii_input_blocked`
+
+## 13. Additive Extension Profiles (`draft-heggie-pubsign-02` Preview)
+
+The `v=pubsign1` wire core above remains frozen and 100% backward-compatible. The following optional profiles address global enterprise, locked-platform, post-quantum, and agentic-commerce deployments:
+
+1. **Same-Org Subdomain Delegation (`pubsign.<domain>`):** Domains hosted on platforms that restrict apex custom HTTP headers or `/.well-known/` files (such as Shopify Liquid, Squarespace, Wix, Webflow, or HubSpot) MAY set `jwks=https://pubsign.<domain>/.well-known/pubsign`. Cross-organization domains remain strictly forbidden (`NEG-05`, `NEG-07`).
+2. **IDNA2008 Canonicalization (`NEG-08`):** Checkers MUST normalize hostnames strictly under IDNA2008 (RFC 5890), reject hostnames exceeding 253 octets prior to IDNA parsing, reject malformed `xn--` Punycode labels, and display raw `xn--` Punycode alongside Unicode on mixed-script domains.
+3. **Post-Quantum (`ML-DSA-65`) Proxy & Hybrid Guidance:** Because an ML-DSA-65 signature is 3,309 bytes (~4.4 KB base64url), edge proxies serving `ml-dsa-65` SHOULD configure at least 16 KB HTTP header buffers (`large_client_header_buffers 4 16k`). Hybrid deployments MAY emit dual RFC 9421 signatures (`sig1` Ed25519 + `sig2` ML-DSA-65) simultaneously.
+4. **Mutual RFC 9421 & Proxy Safety:** Signed responses MUST include `Cache-Control: no-transform`. Request-bound mutual responses (`Signature-Agent` + `Accept-Signature: pubsign`) MUST return `Cache-Control: private, no-store, no-transform` and `Vary: Signature-Agent, Accept-Signature`.
+5. **Hash-Only `PubSign Envelope` (`pubsign.envelope.v1`):** For agentic commerce and compliance archival past DNSSEC `RRSIG` expiration, clients MAY bind the salted SHA-256 digest of a checked response (zero end-user PII, GDPR Article 17 compatible) to an RFC 3161 Timestamp or IETF SCITT / RFC 9162 witness proof.
+
+## 14. IANA Considerations (Registration Requested: `#1499625` & `#1499710`)
+
+- **Well-Known URIs Registry (RFC 8615):** URI suffix `pubsign`, status `provisional` (registration requested), referencing `draft-heggie-pubsign-01`.
+- **Globally Scoped DNS Node Names Registry (RFC 8552):** RR Type `TXT`, Node Name `_pubsign` (registration requested), referencing `draft-heggie-pubsign-01` Section 3.
+
+## 15. Normative References
 
 - RFC 2119, RFC 8174 (BCP 14 Key Words)
 - RFC 3986 (URI Generic Syntax)
@@ -155,42 +189,6 @@ Domain controllers `MUST NOT` publish root `_pubsign` records for shared multi-t
 - RFC 8615 (Well-Known URIs)
 - RFC 8785 (JSON Canonicalization Scheme)
 - RFC 9110 (HTTP Semantics)
+- RFC 9162 (Certificate Transparency Version 2.0)
 - RFC 9421 (HTTP Message Signatures)
 - RFC 9530 (Digest Fields)
-
-
----
-
-## Additive Extension Profiles (`v0.2` / `draft-heggie-pubsign-01` Preview)
-
-The `v=pubsign1` wire core above remains frozen and 100% backward-compatible. The following optional profiles address global enterprise, locked-platform, post-quantum, and agentic-commerce deployments:
-
-1. **Same-Org Subdomain Delegation (`pubsign.<domain>`):** Domains hosted on platforms that restrict apex custom HTTP headers or `/.well-known/` files (such as Shopify Liquid, Squarespace, Wix, Webflow, or HubSpot) MAY set `jwks=https://pubsign.<domain>/.well-known/pubsign`. Cross-organization domains remain strictly forbidden (`NEG-05`, `NEG-07`).
-2. **IDNA2008 Canonicalization (`NEG-08`):** Checkers MUST normalize hostnames strictly under IDNA2008 (RFC 5890), reject hostnames exceeding 253 octets prior to IDNA parsing, reject malformed `xn--` Punycode labels, and display raw `xn--` Punycode alongside Unicode on mixed-script domains.
-3. **Post-Quantum (`ML-DSA-65`) Proxy & Hybrid Guidance:** Because an ML-DSA-65 signature is 3,309 bytes (~4.4 KB base64url), edge proxies serving `ml-dsa-65` SHOULD configure at least 16 KB HTTP header buffers (`large_client_header_buffers 4 16k`). Hybrid deployments MAY emit dual RFC 9421 signatures (`sig1` Ed25519 + `sig2` ML-DSA-65) simultaneously.
-4. **Mutual RFC 9421 & Proxy Safety:** Signed responses MUST include `Cache-Control: no-transform`. Request-bound mutual responses (`Signature-Agent` + `Accept-Signature: pubsign`) MUST return `Cache-Control: private, no-store, no-transform` and `Vary: Signature-Agent, Accept-Signature`.
-5. **Hash-Only `PubSign Envelope` (`pubsign.envelope.v1`):** For agentic commerce and compliance archival past DNSSEC `RRSIG` expiration, clients MAY bind the salted SHA-256 digest of a checked response (zero end-user PII, GDPR Article 17 compatible) to an RFC 3161 Timestamp or IETF SCITT / RFC 9162 witness proof.
-
-## 12. Portable Envelopes (`pubsign.envelope.v1`)
-
-A detached `pubsign.envelope.v1` JSON object binds a payload digest to a domain's Ed25519 key for offline or archival checking:
-
-- **Required fields:** `schema` (`"pubsign.envelope.v1"`), `domain` (ASCII hostname), `kid` (key identifier), `payload_sha256` (lowercase 64-hex SHA-256 of detached payload bytes), `signed_at` (RFC 3339 UTC timestamp), and `signature` (base64 Ed25519 signature).
-- **Optional `witness_proof`:** RFC 9162 Merkle inclusion proof (`leaf_index`, `tree_size`, `siblings[]`, `root_sha256`) proving existence prior to key rotation.
-- Consumers `MUST` reject malformed envelopes with `envelope_invalid` and payload hash mismatches with `digest_mismatch`.
-
-## 13. Conformance Receipts (`pubsign.receipt.v1`)
-
-A `pubsign.receipt.v1` JSON object provides a deterministic, PII-free evidence record of a live check:
-
-- **Required fields:** `schema` (`"pubsign.receipt.v1"`), `pii_free` (`true`), `domain`, `kid` (string or `null`), `dnssec_ad` (boolean), `captured_at_utc` (RFC 3339 UTC timestamp), `checks` (array of `{ id, ok, detail }`), and `evidence_sha256` (lowercase 64-hex SHA-256 over the canonical JSON core excluding `evidence_sha256`).
-- Offline checkers `MUST` recompute `evidence_sha256` locally and flag any mismatch as receipt tampering.
-
-## 14. Canonical Error Codes
-
-Conformant tools, REST APIs, and MCP servers `SHOULD` emit the following canonical machine-readable error codes:
-
-- **DNS & Discovery:** `no_pubsign_txt`, `cname_forbidden`, `malformed_txt`, `dns_servfail_or_dnssec_bogus`, `jwks_origin_mismatch`
-- **HTTP & Transport:** `redirect_blocked`, `waf_challenge_blocked`, `http_error`, `response_too_large`
-- **Digest & Signature:** `digest_mismatch`, `signature_invalid`, `signature_expired`, `key_revoked`
-- **Identity, Envelopes & Input Policy:** `domain_mismatch`, `homograph_rejected`, `unsafe_payload`, `envelope_invalid`, `ip_literal_blocked`, `pii_input_blocked`

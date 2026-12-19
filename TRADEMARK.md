@@ -6,7 +6,7 @@ Neither CC0-1.0 nor Apache-2.0 grants trademark rights or brand artwork copyrigh
 
 ## Protected Marks and Copyrighted Brand Artwork
 
-The following brand identifiers and artwork are owned by **Trooth, LLC** (`https://trooth.co`, IANA Change Controller for `_pubsign`):
+The following brand identifiers and artwork are owned by **Trooth, LLC** (`https://trooth.co`, proposed Change Controller for `_pubsign`, IANA registration requested: `#1499625` & `#1499710`):
 
 - Common-law trademarks: **Public Sign™**, **Trooth™**, and the **`_pubsign`** brand identity (do not use the registered-trademark symbol unless an official registration certificate has been issued for the relevant mark)
 - Official domains: **`pubsign.org`**, **`pubsign.dev`**, **`pubsign.app`**, and **`trooth.co`**
@@ -22,4 +22,4 @@ Any individual, open-source project, browser, or commercial vendor may freely im
 
 ## Reporting Brand Abuse or Package Spoofing
 
-Report typosquatted packages, spoofed plugins, or misleading conformance claims to `standards@pubsign.org` or `security@pubsign.org` (steward fallback: `security@trooth.co`).
+Report typosquatted packages, spoofed plugins, or misleading conformance claims to `standards@trooth.co` or `security@trooth.co`.
