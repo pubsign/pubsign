@@ -113,6 +113,9 @@ export function createPubsignSigner(options = {}) {
   const envKid = (typeof process !== "undefined" && process.env && process.env.PUBSIGN_KEY_ID) || "";
   const rawPrivateKey = options.privateKey || options.privateKeyPem || envKey;
   const keyId = String(options.keyId || envKid || "");
+  if (keyId && !/^[A-Za-z0-9._:-]{1,128}$/.test(keyId)) {
+    throw new Error("createPubsignSigner keyId must match /^[A-Za-z0-9._:-]{1,128}$/.");
+  }
   const failOpen = options.failOpen !== false;
   const onError = typeof options.onError === "function" ? options.onError : null;
   const ttlSeconds = typeof options.ttlSeconds === "number" ? options.ttlSeconds : 300;

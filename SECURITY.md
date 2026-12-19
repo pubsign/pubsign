@@ -34,3 +34,7 @@ Trooth, LLC authorizes good-faith security research conducted in accordance with
 ## Export Classification Notice (EAR)
 
 Public Sign (`_pubsign`) uses public-key digital signatures (Ed25519 / RFC 9421) solely for HTTP message authentication and data integrity, with zero confidentiality encryption. All reference source code is publicly available under Apache-2.0 and is not subject to the U.S. Export Administration Regulations (EAR) pursuant to 15 CFR 734.3(b)(3) and 15 CFR 742.15(b).
+
+## Offline Root Custody & 24-Hour Revocation SLA
+
+The `pubsign.org` root signing key (`ps-org-2026-1`) is held offline; zero private keys are stored on Cloudflare Workers edge infrastructure. In the event of suspected key compromise, replacement keys are published to `_pubsign.pubsign.org`, the compromised `kid` is added to `revoked_kids[]` within 24 hours, and a transparent postmortem is published within 72 hours.
