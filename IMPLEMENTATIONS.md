@@ -25,9 +25,15 @@ This file lists the canonical reference implementations, AI integrations, endpoi
 | JavaScript / TypeScript | [pubsign/pubsign](https://github.com/pubsign/pubsign) | [npm (`pubsign`)](https://www.npmjs.com/package/pubsign) | Apache-2.0 |
 | Python | [pubsign/pubsign-py](https://github.com/pubsign/pubsign-py) | [PyPI (`pubsign`)](https://pypi.org/project/pubsign/) | Apache-2.0 |
 | Go | [pubsign/pubsign-go](https://github.com/pubsign/pubsign-go) | [pkg.go.dev](https://pkg.go.dev/github.com/pubsign/pubsign-go) | Apache-2.0 |
-| Rust | [pubsign/pubsign-rs](https://github.com/pubsign/pubsign-rs) | [crates.io (`pubsign`)](https://crates.io/crates/pubsign) | Apache-2.0 |
+| Rust | [pubsign/pubsign-rs](https://github.com/pubsign/pubsign-rs) | [crates.io (`pubsign-rs`)](https://crates.io/crates/pubsign-rs) | Apache-2.0 |
 | PHP 8.1+ | [pubsign/pubsign-php](https://github.com/pubsign/pubsign-php) | [Packagist (`pubsign/pubsign`)](https://packagist.org/packages/pubsign/pubsign) | Apache-2.0 |
-| Java 17+ | [pubsign/pubsign-java](https://github.com/pubsign/pubsign-java) | Maven Central (`org.pubsign:pubsign`) | Apache-2.0 |
+| Java 17+ | [pubsign/pubsign-java](https://github.com/pubsign/pubsign-java) | [Maven Central (`org.pubsign:pubsign`)](https://central.sonatype.com/artifact/org.pubsign/pubsign) | Apache-2.0 |
+
+## Formal Specifications (Research Preview)
+
+| Language / Proof Assistant | Repository | Status | License |
+| :--- | :--- | :--- | :--- |
+| Rattle / AnTT (Anthropic) | [pubsign/pubsign-rattle](https://github.com/pubsign/pubsign-rattle) | Research Preview (Formal Spec, non-production) | Apache-2.0 |
 
 ## Live Production Adopters (`8/8 PASS_DNSSEC`)
 
