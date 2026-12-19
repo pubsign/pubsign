@@ -1,7 +1,7 @@
 {
   "name": "pubsign",
-  "version": "0.2.1",
-  "description": "Zero-dependency reference checker and RFC 9421/9530 signing middleware for Public Sign (_pubsign) v1.",
+  "version": "1.1.0",
+  "description": "Zero-dependency reference checker and WebCrypto RFC 9421/9530 signing middleware for Public Sign (_pubsign) v1.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -10,14 +10,25 @@
   "bin": {
     "pubsign": "bin/pubsign.mjs"
   },
+  "types": "./types/index.d.ts",
   "exports": {
-    ".": "./src/index.mjs",
-    "./middleware": "./src/middleware.mjs",
-    "./fetch": "./src/with-pubsign.mjs"
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./middleware": {
+      "types": "./types/index.d.ts",
+      "default": "./src/middleware.mjs"
+    },
+    "./fetch": {
+      "types": "./types/index.d.ts",
+      "default": "./src/with-pubsign.mjs"
+    }
   },
   "files": [
     "bin/",
     "src/",
+    "types/",
     "README.md",
     "LICENSE"
   ],

@@ -134,7 +134,10 @@ test("middleware round-trip: Next.js Route Handler and Cloudflare Worker signing
   const proxyReq = new Request("http://127.0.0.1:3000/.well-known/pubsign", {
     headers: { "x-forwarded-host": domain },
   });
-  const proxyRes = await nextHandler(proxyReq, {});
+  // Default signer ignores spoofed X-Forwarded-Host; explicit trustForwardedHost: true honors it
+  const proxySigner = createPubsignSigner({ privateKey: privateKeyPem.replace(/\n/g, "\\n"), keyId, ttlSeconds: 180, trustForwardedHost: true });
+  const proxyHandler = proxySigner.withNextHandler(async () => new Response(JSON.stringify({ domain, status: "active" }), { status: 200, headers: { "content-type": "application/json; charset=utf-8" } }));
+  const proxyRes = await proxyHandler(proxyReq, {});
   const proxyBody = await proxyRes.text();
   const proxyCheck = checkPubsignResponse({
     domain,
@@ -146,9 +149,20 @@ test("middleware round-trip: Next.js Route Handler and Cloudflare Worker signing
     body: proxyBody,
   });
   assert.equal(proxyCheck.ok, true, `Reverse-proxy X-Forwarded-Host signing failed: ${JSON.stringify(proxyCheck)}`);
+  assert.match(proxyRes.headers.get("cache-control") || "", /no-transform/);
+  assert.match(proxyRes.headers.get("vary") || "", /Accept-Encoding/);
 });
 
-test("withPubSign(fetch): blocks http downgrade and cross-origin redirects", async () => {
+test("middleware failOpen: missing key passes origin response through untouched and calls onError", async () => {
+  let caught = null;
+  const signer = createPubsignSigner({ privateKey: "", keyId: "", failOpen: true, onError(err) { caught = err; } });
+  const res = await signer.signResponse(new Request("https://example.com/"), new Response("ok", { status: 200 }));
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), "ok");
+  assert.ok(caught, "onError should be called on failOpen");
+});
+
+test("withPubSign(fetch): blocks http downgrade, cross-origin redirects, and supports reportOnly", async () => {
   const mockFetch = async (input) => {
     const u = typeof input === "string" ? input : (input instanceof URL ? input.href : input.url);
     if (u.includes("/api/v1/check")) {
@@ -158,13 +172,24 @@ test("withPubSign(fetch): blocks http downgrade and cross-origin redirects", asy
     Object.defineProperty(r, "url", { value: "https://evil.example/phish" });
     return r;
   };
-  const safeFetch = withPubSign(mockFetch, { verifyBeforeRead: true });
+  const safeFetch = withPubSign(mockFetch, { verifyBeforeRead: true, checkEndpoint: "https://pubsign.org/api/v1/check" });
   await assert.rejects(() => safeFetch("http://example.com/"), /requires https/i);
   await assert.rejects(() => safeFetch(new URL("https://example.com/pricing")), /Cross-origin redirect blocked/i);
 
   const failingCheckFetch = withPubSign(async () => new Response(JSON.stringify({
     ok: false,
     checks: [{ id: "rfc9421_signature", ok: false, detail: "Signature expired" }],
-  }), { status: 200, headers: { "content-type": "application/json" } }), { verifyBeforeRead: true });
+  }), { status: 200, headers: { "content-type": "application/json" } }), { verifyBeforeRead: true, checkEndpoint: "https://pubsign.org/api/v1/check" });
   await assert.rejects(() => failingCheckFetch("https://example.com/"), /Signature expired/);
+
+  let reported = null;
+  const shadowFetch = withPubSign(async () => new Response(JSON.stringify({ ok: false, error: "no_pubsign_txt" }), { status: 200, headers: { "content-type": "application/json" } }), {
+    checkBeforeRead: true,
+    reportOnly: true,
+    checkEndpoint: "https://pubsign.org/api/v1/check",
+    onReport(v) { reported = v; }
+  });
+  const shadowRes = await shadowFetch("https://example.com/");
+  assert.equal(shadowRes.status, 200);
+  assert.equal(reported.ok, false);
 });

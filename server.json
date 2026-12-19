@@ -1,21 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.pubsign/pubsign",
-  "title": "Public Sign (_pubsign)",
-  "description": "Zero-auth remote MCP server for _pubsign DNS-anchored domain signing checks (RFC 9421, Ed25519).",
-  "version": "0.2.2",
-  "websiteUrl": "https://docs.pubsign.org/mcp",
-  "icons": [
-    {
-      "src": "https://pubsign.org/favicon-tile.png?v=5",
-      "mimeType": "image/png",
-      "sizes": ["256x256"]
-    }
-  ],
+  "title": "Public Sign",
+  "description": "Sign and check domain authorship with _pubsign",
   "repository": {
     "url": "https://github.com/pubsign/pubsign",
     "source": "github"
   },
+  "version": "1.1.0",
   "remotes": [
     {
       "type": "streamable-http",
