@@ -129,6 +129,12 @@ def parse_pubsign_dns_record(
         }
 
     trimmed = txt.strip()
+    if any(ord(ch) < 0x20 or ord(ch) > 0x7E for ch in trimmed):
+        return {
+            "ok": False,
+            "error": "invalid_dns_record",
+            "detail": "DNS TXT record contains non-ASCII or control characters.",
+        }
     if len(trimmed.encode("utf-8")) >= 255:
         return {
             "ok": False,
@@ -149,9 +155,11 @@ def parse_pubsign_dns_record(
         "version": "pubsign1",
         "alg": None,
         "k": None,
+        "kh": None,
         "jwks": None,
         "extensions": {},
     }
+    seen_tags = {"v"}
 
     for raw_seg in parts[1:]:
         seg = raw_seg.strip()
@@ -164,6 +172,13 @@ def parse_pubsign_dns_record(
                 "detail": "Malformed tag-value segment in _pubsign TXT record.",
             }
         tag, val = seg.split("=", 1)
+        if tag in seen_tags:
+            return {
+                "ok": False,
+                "error": "invalid_dns_record",
+                "detail": f"Duplicate tag {tag} in _pubsign TXT record.",
+            }
+        seen_tags.add(tag)
         if not tag or not val:
             return {
                 "ok": False,
@@ -188,6 +203,14 @@ def parse_pubsign_dns_record(
                     "detail": "Inline key k= must be a 32-byte unpadded base64url Ed25519 public key.",
                 }
             parsed["k"] = val
+        elif tag == "kh":
+            if len(val) != 43 or not _BASE64URL_RE.match(val):
+                return {
+                    "ok": False,
+                    "error": "invalid_dns_record",
+                    "detail": "Key thumbprint kh= must be a 43-char base64url SHA-256 JWK thumbprint.",
+                }
+            parsed["kh"] = val
         elif tag == "jwks":
             u = urlparse(val)
             if not u.scheme or not u.netloc:
@@ -224,7 +247,7 @@ def parse_pubsign_dns_record(
             "error": "invalid_dns_record",
             "detail": "Missing required alg= tag.",
         }
-    if parsed["alg"] == "ed25519" and not parsed["k"]:
+    if parsed["alg"] == "ed25519" and not parsed["k"] and not parsed["kh"]:
         return {
             "ok": False,
             "error": "invalid_dns_record",

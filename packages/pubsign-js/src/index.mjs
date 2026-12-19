@@ -134,6 +134,13 @@ export function parsePubsignDnsRecord(txtInput, options = {}) {
   }
 
   const trimmed = txt.trim();
+  if (/[^\x20-\x7E]/.test(trimmed)) {
+    return {
+      ok: false,
+      error: "invalid_dns_record",
+      detail: "DNS TXT record contains non-ASCII or control characters.",
+    };
+  }
   if (Buffer.byteLength(trimmed, "utf8") >= 255) {
     return {
       ok: false,
@@ -155,9 +162,11 @@ export function parsePubsignDnsRecord(txtInput, options = {}) {
     version: "pubsign1",
     alg: null,
     k: null,
+    kh: null,
     jwks: null,
     extensions: {},
   };
+  const seenTags = new Set(["v"]);
 
   for (let i = 1; i < parts.length; i += 1) {
     const segment = parts[i].trim();
@@ -174,6 +183,14 @@ export function parsePubsignDnsRecord(txtInput, options = {}) {
     }
     const tag = segment.slice(0, eqIndex);
     const val = segment.slice(eqIndex + 1);
+    if (seenTags.has(tag)) {
+      return {
+        ok: false,
+        error: "invalid_dns_record",
+        detail: `Duplicate tag ${tag} in _pubsign TXT record.`,
+      };
+    }
+    seenTags.add(tag);
     if (!val) {
       return {
         ok: false,
@@ -201,6 +218,15 @@ export function parsePubsignDnsRecord(txtInput, options = {}) {
         };
       }
       parsed.k = val;
+    } else if (tag === "kh") {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(val)) {
+        return {
+          ok: false,
+          error: "invalid_dns_record",
+          detail: "Key thumbprint kh= must be a 43-char base64url SHA-256 JWK thumbprint.",
+        };
+      }
+      parsed.kh = val;
     } else if (tag === "jwks") {
       let urlObj;
       try {
@@ -246,7 +272,7 @@ export function parsePubsignDnsRecord(txtInput, options = {}) {
       detail: "Missing required alg= tag.",
     };
   }
-  if (parsed.alg === "ed25519" && !parsed.k) {
+  if (parsed.alg === "ed25519" && !parsed.k && !parsed.kh) {
     return {
       ok: false,
       error: "invalid_dns_record",
@@ -716,7 +742,8 @@ export function checkOfficialContact(options) {
 
 export async function checkLiveDomain(rawDomain, options = {}) {
   const domain = normalizeDomain(rawDomain);
-  const dohEndpoint = options.dohEndpoint || "https://cloudflare-dns.com/dns-query";
+  const envDoh = (typeof process !== "undefined" && process.env && process.env.PUBSIGN_DOH_ENDPOINT) || "";
+  const dohEndpoint = options.dohEndpoint || envDoh || "https://cloudflare-dns.com/dns-query";
   const fetchImpl = options.fetch || globalThis.fetch;
 
   if (!domain) {

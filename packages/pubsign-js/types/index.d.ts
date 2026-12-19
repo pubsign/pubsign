@@ -3,19 +3,38 @@
 
 export interface PubsignCheckResult {
   ok: boolean;
-  domain: string;
+  domain?: string;
   dnssecAd?: boolean;
+  error?: string;
+  detail?: string;
+}
+
+export interface ParsedPubsignDnsRecord {
+  ok: boolean;
+  version?: string;
+  alg?: string | null;
+  k?: string | null;
+  kh?: string | null;
+  jwks?: string | null;
+  extensions?: Record<string, string>;
   error?: string;
   detail?: string;
 }
 
 export interface CheckLiveDomainOptions {
   fetchImpl?: typeof fetch;
+  dohEndpoint?: string;
   timeoutMs?: number;
 }
 
+export function parsePubsignDnsRecord(txtInput: string | string[], options?: { domain?: string; dnsCname?: string }): ParsedPubsignDnsRecord;
+export function validatePubsignJwks(doc: unknown, options?: { domain?: string; expectedKey?: string }): PubsignCheckResult;
+export function checkContentDigest(body: string | Uint8Array, headers: Headers | Record<string, string>): PubsignCheckResult;
+export function checkHttpMessageSignature(params: Record<string, unknown>): PubsignCheckResult;
+export function checkPubsignResponse(params: Record<string, unknown>): PubsignCheckResult;
+export function checkOfficialContact(params: Record<string, unknown>): PubsignCheckResult;
+export function lintSafePayload(body: string): PubsignCheckResult;
 export function checkLiveDomain(domain: string, options?: CheckLiveDomainOptions): Promise<PubsignCheckResult>;
-export function parsePubsignTxt(txt: string): { ok: boolean; parts?: Record<string, string>; error?: string; bytes?: number };
 
 export interface PubsignSignerOptions {
   privateKey?: string | Uint8Array;
