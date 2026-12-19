@@ -21,9 +21,9 @@ The key words `MUST`, `MUST NOT`, `REQUIRED`, `SHALL`, `SHALL NOT`, `SHOULD`, `S
 A participating domain controller publishes a single TXT resource record at `_pubsign.<domain>` (for example, `_pubsign.example.com`), following RFC 8552 attribute leaf naming.
 
 - The TXT record value `MUST` stay strictly under 255 bytes so it fits in a single DNS character-string without multi-string reassembly ambiguity.
-- A domain `MUST` publish at most one active TXT record beginning with `v=pubsign1` at `_pubsign.<domain>`. If a consumer observes multiple `v=pubsign1` TXT records at the same owner name, the consumer `MUST` treat DNS discovery as ambiguous and fail closed.
-- **CNAME Refusal:** Consumers `MUST` reject CNAME delegation on `_pubsign.<domain>` (or any cross-domain CNAME hop that shifts authority away from `<domain>`). Ambiguous CNAME chains `MUST` fail closed with `origin_mismatch`.
-- **DNSSEC:** Consumers `SHOULD` check DNSSEC (`AD` flag via validating resolver or DoH) when available and `MUST` confirm that the Ed25519 public key `x` in `/.well-known/pubsign` matches the `k=` value in `_pubsign.<domain>` before accepting a signature.
+- A domain `MAY` publish up to two active TXT records beginning with `v=pubsign1` at `_pubsign.<domain>` during a 24-hour key rollover window. If a consumer observes more than two `v=pubsign1` TXT records at the same owner name, the consumer `MUST` treat DNS discovery as ambiguous and fail closed.
+- **CNAME Refusal:** Consumers `MUST` reject CNAME delegation on `_pubsign.<domain>` (or any cross-domain CNAME hop that shifts authority away from `<domain>`). Ambiguous CNAME chains `MUST` fail closed with `cname_forbidden`.
+- **DNSSEC:** DNSSEC is `RECOMMENDED` (`SHOULD`) to achieve `PASS_DNSSEC` assurance. Consumers `SHOULD` check DNSSEC (`AD` flag via validating resolver or DoH) when available (reporting `PASS_ADVISORY` when DNSSEC is absent) and `MUST` confirm that the Ed25519 public key `x` in `/.well-known/pubsign` matches the `k=` value in `_pubsign.<domain>` before accepting a signature.
 
 ### 3.1 Strict `v=pubsign1` ABNF Grammar
 
@@ -51,7 +51,7 @@ Per RFC 8615, the domain controller serves a UTF-8 JSON document (RFC 8259) at `
 ### 4.1 HTTP Semantics and Transport Constraints
 
 - Servers `MUST` support HTTP `GET` and `HEAD` (RFC 9110) and `MUST` reject plain HTTP requests.
-- Successful responses `MUST` return HTTP `200` with explicit `Cache-Control` headers (recommended: `public, max-age=60, s-maxage=300, stale-while-revalidate=600`).
+- Successful responses `MUST` return HTTP `200` with explicit `Cache-Control` headers (`public, max-age=60, s-maxage=300, no-transform`) and `MUST NOT` use `stale-while-revalidate` in a way that serves expired RFC 9421 signatures.
 - Unsupported methods `MUST` return HTTP `405`.
 - Servers `MUST NOT` emit `Set-Cookie` headers on `/.well-known/pubsign`.
 - **Zero Cross-Origin Redirects and SSRF Protection:** Consumers fetching `jwks=` or any declared endpoint `MUST` enforce HTTPS-only transport, `MUST` block private, loopback, and link-local IP addresses on every hop, and `MUST` reject cross-origin HTTP 3xx redirects with `origin_mismatch`.
@@ -62,7 +62,7 @@ The JSON document contains a standard RFC 7517 `keys` array alongside optional s
 
 ```json
 {
-  "version": "pubsign1",
+  "pubsign_version": "1.0",
   "domain": "example.com",
   "keys": [
     {
@@ -70,14 +70,15 @@ The JSON document contains a standard RFC 7517 `keys` array alongside optional s
       "crv": "Ed25519",
       "x": "<base64url-public-key>",
       "use": "sig",
-      "alg": "EdDSA",
-      "kid": "example-2026"
+      "alg": "Ed25519",
+      "kid": "example-2026",
+      "status": "active"
     }
   ],
-  "endpoints": {
-    "answers": "https://example.com/.well-known/answers",
-    "revocations": "https://example.com/.well-known/pubsign-revocations"
-  }
+  "revoked_kids": [],
+  "official_contacts": [
+    "security@example.com"
+  ]
 }
 ```
 
@@ -85,7 +86,7 @@ Every URL declared under `endpoints` `MUST` use the `https` scheme and `MUST` sh
 
 ## 5. HTTP Message Signatures (RFC 9421) and Digest Binding (RFC 9530)
 
-Responses from `/.well-known/pubsign` and any same-origin endpoint listed in `endpoints` `SHOULD` carry:
+Responses from `/.well-known/pubsign` and any same-origin endpoint listed in `endpoints` `MUST` carry:
 
 1. An RFC 9530 `Content-Digest` header using `sha-256=:<base64-sha256-of-body>:`.
 2. An RFC 9421 `Signature-Input` and `Signature` header pair signed by a key present in both `_pubsign.<domain>` and `/.well-known/pubsign`.
@@ -112,7 +113,7 @@ For covered components `("content-digest" "@authority" "@path")`, the signature 
 
 - Operators `SHOULD` maintain a 24-hour dual-key overlap in `/.well-known/pubsign` before switching the active signing key in `_pubsign.<domain>`.
 - Keeping signature `expires` windows short (300 seconds or less) bounds exposure if a signing key is rotated or revoked.
-- Upon key compromise or revocation, operators `MUST` remove the revoked key from `_pubsign.<domain>` and `/.well-known/pubsign`, publish the revoked `kid` at `endpoints.revocations` when configured, and purge CDN caches immediately.
+- Upon key compromise or revocation, operators `MUST` remove the revoked key from `_pubsign.<domain>` DNS TXT, mark the key `"status": "revoked"` and list its `kid` in `"revoked_kids"` inside `/.well-known/pubsign`, and purge CDN caches immediately.
 
 ## 7. Payload Safety and Character Refusal
 
@@ -125,9 +126,13 @@ Automated clients consuming signed public records `MUST` reject payloads contain
 
 Any payload triggering these checks `MUST` fail closed with `unsafe_payload`.
 
-## 8. Official Contact Domain Matching
+## 8. Official Contacts (`official_contacts`) and Domain Matching
 
-When checking whether a signed record asserts an official contact or spokesperson for a target domain, consumers `MUST` require an exact case-insensitive domain match (after normalizing trailing dots). Lookalike domains (such as `acme-support-billing.com` claiming authority for `acme.com`) `MUST` be rejected with `domain_mismatch`, even when the lookalike domain signs its own response with a valid key.
+A `/.well-known/pubsign` document `MAY` include an `official_contacts` JSON array of strings declaring official communication channels operated by the domain controller:
+
+- **Supported channel formats:** email addresses (`user@domain`), E.164 telephone numbers (`+1...`), SMS shortcodes, and same-origin `https://` support or security URLs.
+- **Exact-Domain Matching (`NEG-07`):** When checking whether a signed record asserts an official contact or spokesperson for a target domain, consumers `MUST` require an exact case-insensitive domain match (after normalizing trailing dots). Lookalike domains (such as `acme-support-billing.com` claiming authority for `acme.com`) `MUST` be rejected with `domain_mismatch`, even when the lookalike domain signs its own response with a valid key.
+- **Homograph Refusal (`NEG-08`):** Mixed-script or malformed Punycode (`xn--`) lookalike domains `MUST` be rejected with `homograph_rejected`.
 
 ## 9. Multi-Tenant Shared Hosts
 
@@ -165,3 +170,27 @@ The `v=pubsign1` wire core above remains frozen and 100% backward-compatible. Th
 3. **Post-Quantum (`ML-DSA-65`) Proxy & Hybrid Guidance:** Because an ML-DSA-65 signature is 3,309 bytes (~4.4 KB base64url), edge proxies serving `ml-dsa-65` SHOULD configure at least 16 KB HTTP header buffers (`large_client_header_buffers 4 16k`). Hybrid deployments MAY emit dual RFC 9421 signatures (`sig1` Ed25519 + `sig2` ML-DSA-65) simultaneously.
 4. **Mutual RFC 9421 & Proxy Safety:** Signed responses MUST include `Cache-Control: no-transform`. Request-bound mutual responses (`Signature-Agent` + `Accept-Signature: pubsign`) MUST return `Cache-Control: private, no-store, no-transform` and `Vary: Signature-Agent, Accept-Signature`.
 5. **Hash-Only `PubSign Envelope` (`pubsign.envelope.v1`):** For agentic commerce and compliance archival past DNSSEC `RRSIG` expiration, clients MAY bind the salted SHA-256 digest of a checked response (zero end-user PII, GDPR Article 17 compatible) to an RFC 3161 Timestamp or IETF SCITT / RFC 9162 witness proof.
+
+## 12. Portable Envelopes (`pubsign.envelope.v1`)
+
+A detached `pubsign.envelope.v1` JSON object binds a payload digest to a domain's Ed25519 key for offline or archival checking:
+
+- **Required fields:** `schema` (`"pubsign.envelope.v1"`), `domain` (ASCII hostname), `kid` (key identifier), `payload_sha256` (lowercase 64-hex SHA-256 of detached payload bytes), `signed_at` (RFC 3339 UTC timestamp), and `signature` (base64 Ed25519 signature).
+- **Optional `witness_proof`:** RFC 9162 Merkle inclusion proof (`leaf_index`, `tree_size`, `siblings[]`, `root_sha256`) proving existence prior to key rotation.
+- Consumers `MUST` reject malformed envelopes with `envelope_invalid` and payload hash mismatches with `digest_mismatch`.
+
+## 13. Conformance Receipts (`pubsign.receipt.v1`)
+
+A `pubsign.receipt.v1` JSON object provides a deterministic, PII-free evidence record of a live check:
+
+- **Required fields:** `schema` (`"pubsign.receipt.v1"`), `pii_free` (`true`), `domain`, `kid` (string or `null`), `dnssec_ad` (boolean), `captured_at_utc` (RFC 3339 UTC timestamp), `checks` (array of `{ id, ok, detail }`), and `evidence_sha256` (lowercase 64-hex SHA-256 over the canonical JSON core excluding `evidence_sha256`).
+- Offline checkers `MUST` recompute `evidence_sha256` locally and flag any mismatch as receipt tampering.
+
+## 14. Canonical Error Codes
+
+Conformant tools, REST APIs, and MCP servers `SHOULD` emit the following canonical machine-readable error codes:
+
+- **DNS & Discovery:** `no_pubsign_txt`, `cname_forbidden`, `malformed_txt`, `dns_servfail_or_dnssec_bogus`, `jwks_origin_mismatch`
+- **HTTP & Transport:** `redirect_blocked`, `waf_challenge_blocked`, `http_error`, `response_too_large`
+- **Digest & Signature:** `digest_mismatch`, `signature_invalid`, `signature_expired`, `key_revoked`
+- **Identity, Envelopes & Input Policy:** `domain_mismatch`, `homograph_rejected`, `unsafe_payload`, `envelope_invalid`, `ip_literal_blocked`, `pii_input_blocked`
