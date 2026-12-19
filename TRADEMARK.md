@@ -9,7 +9,7 @@ Neither CC0-1.0 nor Apache-2.0 grants trademark rights or brand artwork copyrigh
 The following brand identifiers and artwork are owned by **Trooth, LLC** (`https://trooth.co`, proposed Change Controller for `_pubsign`, IANA registration requested: `#1499625` & `#1499710`):
 
 - Common-law trademarks: **Public Sign™**, **Trooth™**, and the **`_pubsign`** brand identity (do not use the registered-trademark symbol unless an official registration certificate has been issued for the relevant mark)
-- Official domains: **`pubsign.org`**, **`pubsign.dev`**, **`pubsign.app`**, and **`trooth.co`**
+- Official domains: **`pubsign.org`** and **`trooth.co`**
 - Copyrighted brand artwork (`Copyright 2026 Trooth, LLC`): the **Public Sign Hand Signing Emblem**, icon set, and `pubsign.org` visual design
 
 ## Permitted Fair Use and Conformance Claims
