@@ -1,0 +1,64 @@
+name: Synthetic Canary (Live Protocol & Oracles)
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    name: Check live pubsign.org, trooth.co, MCP, and 4-way Test Oracles
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Run live protocol & 4-way Test Oracle canary
+        run: |
+          node --input-type=module -e '
+            async function check(domain, expectOk, expectErr) {
+              const r = await fetch("https://pubsign.org/api/v1/check?domain=" + encodeURIComponent(domain) + "&fresh=1");
+              if (r.status !== 200) throw new Error(domain + " HTTP " + r.status);
+              const d = await r.json();
+              if (Boolean(d.ok) !== expectOk) throw new Error(domain + " expected ok=" + expectOk + " got " + JSON.stringify(d));
+              if (expectErr && d.error_code !== expectErr) throw new Error(domain + " expected error_code=" + expectErr + " got " + d.error_code);
+              console.log("PASS:", domain, "ok=" + d.ok, "dnssec_ad=" + d.dnssec_ad);
+            }
+            await check("pubsign.org", true);
+            await check("trooth.co", true);
+            await check("pass-test.pubsign.org", true);
+            await check("expired-test.pubsign.org", false);
+            await check("badsig-test.pubsign.org", false);
+            await check("cname-test.pubsign.org", false, "cname_forbidden");
+
+            const mcp = await fetch("https://mcp.pubsign.org/health");
+            if (mcp.status !== 200) throw new Error("mcp /health HTTP " + mcp.status);
+            const h = await mcp.json();
+            if (!h.ok || h.version !== "1.1.0") throw new Error("unexpected mcp health: " + JSON.stringify(h));
+            console.log("PASS: mcp.pubsign.org/health v" + h.version);
+
+            for (const u of [
+              "https://pubsign.org/official",
+              "https://pubsign.org/.well-known/agent.json",
+              "https://docs.pubsign.org/envelopes",
+              "https://docs.pubsign.org/comparisons",
+              "https://docs.pubsign.org/compliance",
+              "https://docs.pubsign.org/errors",
+              "https://status.pubsign.org/"
+            ]) {
+              const res = await fetch(u);
+              if (res.status !== 200) throw new Error(u + " HTTP " + res.status);
+              console.log("PASS:", u, "HTTP 200");
+            }
+          '
