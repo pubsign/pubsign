@@ -1,0 +1,45 @@
+name: Publish npm Package (OIDC Provenance)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-npm:
+    name: Pack, test, and publish pubsign to npm with provenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Run conformance tests before publish
+        run: node --test packages/pubsign-js/test/conformance.test.mjs
+
+      - name: Smoke-test packed tarball
+        working-directory: packages/pubsign-js
+        run: |
+          TARBALL=$(npm pack --silent)
+          tar -tzf "$TARBALL" | grep -q "package/NOTICE"
+          tar -tzf "$TARBALL" | grep -q "package/LICENSE"
+          rm -f "$TARBALL"
+
+      - name: Publish with npm OIDC provenance
+        working-directory: packages/pubsign-js
+        run: npm publish --provenance --access public

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import crypto from "node:crypto";
 
 const BASE64URL_RE = /^[A-Za-z0-9_-]+$/;
@@ -83,9 +84,18 @@ function isSameHttpsOrigin(urlStr, domain) {
   return true;
 }
 
+function isAllZeroBytes(buf) {
+  for (let i = 0; i < buf.length; i += 1) {
+    if (buf[i] !== 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function ed25519KeyFromBase64Url(x) {
   const raw = decodeBase64Url(x);
-  if (!raw || raw.length !== 32) {
+  if (!raw || raw.length !== 32 || isAllZeroBytes(raw)) {
     return null;
   }
   const spki = Buffer.concat([ED25519_SPKI_PREFIX, raw]);
@@ -210,11 +220,11 @@ export function parsePubsignDnsRecord(txtInput, options = {}) {
       parsed.alg = val;
     } else if (tag === "k") {
       const decoded = decodeBase64Url(val);
-      if (!decoded || decoded.length !== 32 || val.length !== 43) {
+      if (!decoded || decoded.length !== 32 || val.length !== 43 || isAllZeroBytes(decoded)) {
         return {
           ok: false,
           error: "invalid_dns_record",
-          detail: "Inline key k= must be a 32-byte unpadded base64url Ed25519 public key.",
+          detail: "Inline key k= must be a non-zero 32-byte unpadded base64url Ed25519 public key.",
         };
       }
       parsed.k = val;
@@ -328,7 +338,7 @@ export function validatePubsignJwks(jwksDoc, options = {}) {
     }
     if (jwk.kty === "OKP" && jwk.crv === "Ed25519" && typeof jwk.x === "string") {
       const decoded = decodeBase64Url(jwk.x);
-      if (decoded && decoded.length === 32) {
+      if (decoded && decoded.length === 32 && !isAllZeroBytes(decoded)) {
         if (jwk.alg && jwk.alg !== "EdDSA" && jwk.alg !== "Ed25519") {
           continue;
         }
@@ -799,7 +809,11 @@ export async function checkLiveDomain(rawDomain, options = {}) {
     method: "GET",
     redirect: "manual",
     cache: "no-store",
-    headers: { accept: "application/json", "cache-control": "no-cache" },
+    headers: {
+      accept: "application/json",
+      "accept-encoding": "identity",
+      "cache-control": "no-cache",
+    },
   });
 
   if (httpResponse.status >= 300 && httpResponse.status < 400) {

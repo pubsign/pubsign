@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Complete Python reference checker for Public Sign (_pubsign) v1."""
 
 from __future__ import annotations
@@ -6,10 +7,18 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import time
 from typing import Any
 from urllib.parse import urlparse
+
+DEFAULT_DOH_ENDPOINT = "https://cloudflare-dns.com/dns-query"
+
+
+def get_doh_endpoint(override: str | None = None) -> str:
+    """Resolve the DoH endpoint from explicit override, PUBSIGN_DOH_ENDPOINT env, or default."""
+    return override or os.environ.get("PUBSIGN_DOH_ENDPOINT") or DEFAULT_DOH_ENDPOINT
 
 try:
     from cryptography.exceptions import InvalidSignature
@@ -196,11 +205,11 @@ def parse_pubsign_dns_record(
             parsed["alg"] = val
         elif tag == "k":
             decoded = _decode_base64url(val)
-            if decoded is None or len(decoded) != 32 or len(val) != 43:
+            if decoded is None or len(decoded) != 32 or len(val) != 43 or all(b == 0 for b in decoded):
                 return {
                     "ok": False,
                     "error": "invalid_dns_record",
-                    "detail": "Inline key k= must be a 32-byte unpadded base64url Ed25519 public key.",
+                    "detail": "Inline key k= must be a non-zero 32-byte unpadded base64url Ed25519 public key.",
                 }
             parsed["k"] = val
         elif tag == "kh":
@@ -299,7 +308,7 @@ def validate_pubsign_jwks(
             continue
         if jwk.get("kty") == "OKP" and jwk.get("crv") == "Ed25519" and isinstance(jwk.get("x"), str):
             raw = _decode_base64url(jwk["x"])
-            if raw is not None and len(raw) == 32:
+            if raw is not None and len(raw) == 32 and not all(b == 0 for b in raw):
                 alg = jwk.get("alg")
                 if alg and alg not in ("EdDSA", "Ed25519"):
                     continue
@@ -487,11 +496,11 @@ def check_http_message_signature(
             key_x = found.get("x")
 
     raw_pub = _decode_base64url(key_x) if key_x else None
-    if raw_pub is None or len(raw_pub) != 32:
+    if raw_pub is None or len(raw_pub) != 32 or all(b == 0 for b in raw_pub):
         return {
             "ok": False,
             "error": "signature_invalid",
-            "detail": "Could not resolve a valid 32-byte Ed25519 public key.",
+            "detail": "Could not resolve a valid non-zero 32-byte Ed25519 public key.",
         }
 
     if not _HAS_CRYPTOGRAPHY or Ed25519PublicKey is None:

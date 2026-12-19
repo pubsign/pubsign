@@ -44,3 +44,21 @@ jobs:
 
       - name: Validate conformance/SHA256SUMS
         run: sha256sum -c conformance/SHA256SUMS
+
+      - name: Supply-chain check (zero install scripts, zero runtime deps, clean npm pack)
+        run: |
+          node -e '
+            import fs from "node:fs";
+            const pkg = JSON.parse(fs.readFileSync("packages/pubsign-js/package.json", "utf8"));
+            const banned = ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly"];
+            for (const hook of banned) {
+              if (pkg.scripts && pkg.scripts[hook]) {
+                throw new Error("Disallowed lifecycle script in package.json: " + hook);
+              }
+            }
+            if (pkg.dependencies && Object.keys(pkg.dependencies).length > 0) {
+              throw new Error("pubsign JS SDK must remain zero-dependency");
+            }
+            console.log("Supply-chain manifest check: PASS");
+          '
+          npm pack --dry-run --prefix packages/pubsign-js ./packages/pubsign-js
