@@ -30,7 +30,8 @@
     "src/",
     "types/",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "scripts": {
     "test": "node --test test/conformance.test.mjs"

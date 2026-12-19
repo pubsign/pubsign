@@ -2,6 +2,19 @@
 
 All notable changes to the Public Sign (`_pubsign`) specification, Golden Conformance Vectors, and reference SDKs are documented in this file.
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- `pubsign dev` local signing sandbox, `pubsign init --provider|--kh|--ai`, `pubsign rotate --dry-run`, and `pubsign doctor --verbose` CLI commands.
+- `kh=` 43-character SHA-256 post-quantum key thumbprint support (`alg=ml-dsa-65` / `alg=ml-dsa-87`) and strict duplicate DNS TXT tag rejection.
+- Remote MCP server `v1.1.0` (`https://mcp.pubsign.org/mcp`) with `check_envelope` (`pubsign.envelope.v1` + RFC 9162 `witness_proof`), `pubsign://compliance/framework-map.json`, and live Claude Directory plugin (`pubsign/pubsign-plugin`).
+- Governance, charter, threat model, incident response, design decisions, compatibility policy, `AGENTS.md`, and Apache-2.0 `NOTICE` attribution across all official repositories.
+- Automated CI voice and terminology linter (`scripts/voice-lint.mjs`).
+
+### Fixed
+- `createPubsignSigner` (`middleware.mjs`) defaults to `failOpen: true`, enforces `Cache-Control: no-transform` + `Vary`, validates `keyId`, and defaults `trustForwardedHost: false`.
+- `types/index.d.ts` exports all 12 runtime symbols cleanly with zero missing declarations.
+
 ## [0.2.1] - 2026-12-17
 
 ### Added

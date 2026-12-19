@@ -32,5 +32,5 @@ jobs:
 
       - name: Check conformance vectors & sign via OIDC-KMS
         run: |
-          npx pubsign@0.2.1 --version
+          npx pubsign@1.1.0 --version
           echo "Exchange OIDC JWT with AWS/GCP/Azure KMS, sign /.well-known/pubsign with Cache-Control: no-store, no-transform, and confirm 8/8 checks."

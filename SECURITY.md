@@ -37,4 +37,15 @@ Public Sign (`_pubsign`) uses public-key digital signatures (Ed25519 / RFC 9421)
 
 ## Offline Root Custody & 24-Hour Revocation SLA
 
-The `pubsign.org` root signing key (`ps-org-2026-1`) is held offline; zero private keys are stored on Cloudflare Workers edge infrastructure. In the event of suspected key compromise, replacement keys are published to `_pubsign.pubsign.org`, the compromised `kid` is added to `revoked_kids[]` within 24 hours, and a transparent postmortem is published within 72 hours.
+The `pubsign.org` root signing key (`ps-org-2026-1`) is held offline; zero private keys are stored on Cloudflare Workers edge infrastructure. In the event of suspected key compromise, replacement keys are published to `_pubsign.pubsign.org`, the compromised `kid` is added to `revoked_kids[]` within 24 hours, and a transparent postmortem is published within 72 hours. See [docs/INCIDENT-RESPONSE.md](docs/INCIDENT-RESPONSE.md) and [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+
+## Zero-Phone-Home Network Traffic Manifest
+
+All 6 official open-source SDKs run locally with zero telemetry and make zero outbound calls to `pubsign.org` or `trooth.co`. During live domain checks, SDKs query only the configured DNS resolver (overridable via `PUBSIGN_DOH_ENDPOINT`) and the target domain's own `https://<domain>/.well-known/pubsign` endpoint. Offline checks require zero outbound network access.
+
+## Cryptographic Primitives (NIST FIPS Alignment)
+
+Public Sign (`v=pubsign1`) uses NIST-standardized primitives only:
+- **Digital Signatures:** Ed25519 (NIST FIPS 186-5 / RFC 8032) with post-quantum migration path to ML-DSA-65 / ML-DSA-87 (NIST FIPS 204) via `kh=` SHA-256 thumbprints.
+- **Content Digests:** SHA-256 (NIST FIPS 180-4 / RFC 9530).
+

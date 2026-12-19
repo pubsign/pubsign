@@ -19,5 +19,5 @@ keywords:
   - ed25519
   - http-message-signatures
 license: Apache-2.0
-version: "0.2.1"
-date-released: "2026-12-16"
+version: "1.1.0"
+date-released: "2026-12-18"

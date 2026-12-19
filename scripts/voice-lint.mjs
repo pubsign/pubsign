@@ -39,6 +39,9 @@ for (const root of targets) {
       if (CLAUDE_PASS_TRAP.test(line)) {
         errors.push(`${file}:${i + 1}: avoid "pass status" (triggers Claude Directory static scanner)`);
       }
+      if (line.includes("\u00AE")) {
+        errors.push(`${file}:${i + 1}: banned registered-trademark symbol`);
+      }
       if (line.includes("\u2014") && (file.endsWith(".md") || file.includes("bin/pubsign.mjs"))) {
         errors.push(`${file}:${i + 1}: banned em-dash character`);
       }

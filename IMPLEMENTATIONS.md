@@ -1,6 +1,6 @@
-# Canonical Public Sign (`_pubsign`) Implementations
+# Canonical Public Sign (`_pubsign`) Implementations and Adopters
 
-This file lists the canonical reference implementations, endpoints, and tools maintained under the Public Sign organization to prevent package typosquatting and copycat confusion.
+This file lists the canonical reference implementations, AI integrations, endpoints, and live adopters maintained under the Public Sign organization to prevent package typosquatting and copycat confusion.
 
 ## Protocol & Live Conformance Surfaces
 
@@ -9,26 +9,33 @@ This file lists the canonical reference implementations, endpoints, and tools ma
 | Protocol Home | [https://pubsign.org/](https://pubsign.org/) |
 | Live Conformance Suite | [https://pubsign.org/conformance](https://pubsign.org/conformance) |
 | Developer Portal & API Docs | [https://docs.pubsign.org/](https://docs.pubsign.org/) |
+| Remote MCP Server (Zero Auth) | `https://mcp.pubsign.org/mcp` (`v1.1.0`) |
+| Official Claude Directory Plugin | `pubsign/pubsign-plugin` (Live in Claude Code, Cowork, Claude apps) |
 | Live Edge Checker API (v1) | `GET https://pubsign.org/api/v1/check?domain=<domain>` |
 | OpenAPI 3.1 Schema | [https://pubsign.org/openapi.json](https://pubsign.org/openapi.json) |
+| JSON Schema (Draft 2020-12) | [https://pubsign.org/schemas/pubsign-v1.json](https://pubsign.org/schemas/pubsign-v1.json) |
 | Golden Conformance Vectors | [https://pubsign.org/vectors.json](https://pubsign.org/vectors.json) |
-| IETF Internet-Draft | [https://datatracker.ietf.org/doc/draft-heggie-pubsign/](https://datatracker.ietf.org/doc/draft-heggie-pubsign/) |
+| IETF Internet-Draft | [https://datatracker.ietf.org/doc/draft-heggie-pubsign/01/](https://datatracker.ietf.org/doc/draft-heggie-pubsign/01/) |
 | Agent Guide (`llms.txt`) | [https://pubsign.org/llms.txt](https://pubsign.org/llms.txt) |
 
-## Official SDKs
+## Official SDKs (`v1.1.0`, 10/10 Conformance Vectors)
 
-| Language | Registry | Install | License |
+| Language | Repository | Registry | License |
 | :--- | :--- | :--- | :--- |
-| JavaScript / TypeScript | [npm (`pubsign`)](https://www.npmjs.com/package/pubsign) | `npm install pubsign` | Apache-2.0 |
-| Python | [PyPI (`pubsign`)](https://pypi.org/project/pubsign/) | `pip install pubsign` | Apache-2.0 |
+| JavaScript / TypeScript | [pubsign/pubsign](https://github.com/pubsign/pubsign) | [npm (`pubsign`)](https://www.npmjs.com/package/pubsign) | Apache-2.0 |
+| Python | [pubsign/pubsign-py](https://github.com/pubsign/pubsign-py) | [PyPI (`pubsign`)](https://pypi.org/project/pubsign/) | Apache-2.0 |
+| Go | [pubsign/pubsign-go](https://github.com/pubsign/pubsign-go) | [pkg.go.dev](https://pkg.go.dev/github.com/pubsign/pubsign-go) | Apache-2.0 |
+| Rust | [pubsign/pubsign-rs](https://github.com/pubsign/pubsign-rs) | [crates.io (`pubsign`)](https://crates.io/crates/pubsign) | Apache-2.0 |
+| PHP 8.1+ | [pubsign/pubsign-php](https://github.com/pubsign/pubsign-php) | [Packagist (`pubsign/pubsign`)](https://packagist.org/packages/pubsign/pubsign) | Apache-2.0 |
+| Java 17+ | [pubsign/pubsign-java](https://github.com/pubsign/pubsign-java) | Maven Central (`org.pubsign:pubsign`) | Apache-2.0 |
 
-## Official Browser Extensions (Public Sign Lock)
+## Live Production Adopters (`8/8 PASS_DNSSEC`)
 
-Manifest V3 local checkers with zero chat exfiltration:
-- **Google Chrome:** Chrome Web Store (`gbbckijfjbnhkblnldehbiibnpicmcgf`)
-- **Mozilla Firefox:** Mozilla Add-ons (`signed-lock@pubsign.org`)
-- **Microsoft Edge:** Edge Add-ons (`aa18e230-c7c7-4dab-9678-0b8c6113f163`)
+| Domain | Role | DNS Anchor |
+| :--- | :--- | :--- |
+| `pubsign.org` | Protocol home and reference discovery anchor | `_pubsign.pubsign.org` |
+| `trooth.co` | Protocol steward (Trooth, LLC) | `_pubsign.trooth.co` |
 
-## Adding a Conformant Implementation
+## Adding a Conformant Implementation or Adopter
 
-Third-party implementations that pass 100% of `conformance/vectors.json` may open a Pull Request adding their repository and language to this file.
+Third-party implementations passing 100% of `conformance/vectors.json` (`POS-01..02`, `NEG-01..08`) and production domains passing live `_pubsign` checks may open a Pull Request adding their entry to this file.
