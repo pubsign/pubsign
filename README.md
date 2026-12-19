@@ -12,11 +12,11 @@ Vendor-neutral open-source reference specification, conformance test vectors, an
 Public Sign binds a single DNS TXT record at `_pubsign.<domain>` to an HTTPS JWKS document at `https://<domain>/.well-known/pubsign`, allowing automated clients, search indexers, browsers, and AI agents to authenticate HTTP Message Signatures (RFC 9421) and Content-Digest headers (RFC 9530) emitted by a domain controller.
 
 - **Website & Documentation:** [https://pubsign.org/](https://pubsign.org/) ([Docs](https://docs.pubsign.org/), [Platforms & CMS](https://docs.pubsign.org/platforms), [Status](https://status.pubsign.org/), [JSON Schema](https://pubsign.org/schemas/pubsign-v1.json), [OpenAPI 3.1](https://pubsign.org/openapi.json), [llms-full.txt](https://docs.pubsign.org/llms-full.txt))
-- **Remote MCP Server (Zero Auth, \$0):** [`https://mcp.pubsign.org/mcp`](https://mcp.pubsign.org/mcp) (`check_domain`, `get_signed_facts`, `run_conformance_vectors`, manifest: [`server.json`](server.json))
+- **Remote MCP Server (Zero Auth, \$0):** [`https://mcp.pubsign.org/mcp`](https://mcp.pubsign.org/mcp) (7 read-only tools: `check_domain`, `get_signed_facts`, `check_official_contact`, `inspect_dns_record`, `validate_http_signature`, `run_conformance_vectors`, `check_envelope`; manifest: [`server.json`](server.json))
 - **Internet-Draft:** [`draft-heggie-pubsign-01`](https://datatracker.ietf.org/doc/draft-heggie-pubsign/) (RFCXML v3 source: [`spec/draft-heggie-pubsign-01.xml`](spec/draft-heggie-pubsign-01.xml))
 - **IANA Registration Tickets:** `#1499625` (RFC 8552 `_pubsign` DNS TXT) and `#1499710` (RFC 8615 `/.well-known/pubsign` Well-Known URI)
 - **Companion Specification:** [SPEC.md](SPEC.md)
-- **Canonical Implementations:** [IMPLEMENTATIONS.md](IMPLEMENTATIONS.md)
+- **Canonical Implementations:** [IMPLEMENTATIONS.md](IMPLEMENTATIONS.md) (6 GA SDKs + [Rattle / AnTT Formal Spec (Research Preview)](https://github.com/pubsign/pubsign-rattle))
 - **Security & Brand Policy:** [SECURITY.md](SECURITY.md), [CHARTER.md](CHARTER.md), [GOVERNANCE.md](GOVERNANCE.md), [TRADEMARK.md](TRADEMARK.md), [Threat Model](docs/THREAT-MODEL.md)
 - **Dual License:** Reference code is licensed under [Apache-2.0](LICENSE-CODE) (with explicit patent grant); the specification and conformance vectors are dedicated to the public domain under [CC0-1.0](LICENSE-SPEC).
 
@@ -72,7 +72,7 @@ Public Sign proves **domain authorship**, just like TLS/HTTPS proves transport o
 node packages/pubsign-js/bin/pubsign.mjs init example.com
 
 # 2. Check any live domain from your terminal (or pass --json for CI/agents):
-node packages/pubsign-js/bin/pubsign.mjs check trooth.co
+node packages/pubsign-js/bin/pubsign.mjs check pubsign.org
 ```
 
 Copy-paste server handlers are ready in [`examples/cloudflare-worker/worker.js`](examples/cloudflare-worker/worker.js) and [`examples/nextjs/route.js`](examples/nextjs/route.js).
@@ -84,7 +84,7 @@ Copy-paste server handlers are ready in [`examples/cloudflare-worker/worker.js`]
 ```js
 import { checkLiveDomain, checkPubsignResponse } from "pubsign";
 
-const result = await checkLiveDomain("trooth.co");
+const result = await checkLiveDomain("pubsign.org");
 console.log(result.ok, result.domain, result.dnssecAd);
 ```
 
@@ -156,6 +156,7 @@ Both the JavaScript and Python implementations run against the exact same 10 gol
 - `NEG-05`: CNAME delegation ambiguity or off-origin `jwks` URL (`origin_mismatch`).
 - `NEG-06`: Hidden Unicode smuggling or prompt-injection payload (`unsafe_payload`).
 - `NEG-07`: Valid signature from a lookalike domain claiming authority for a target domain (`domain_mismatch`).
+- `NEG-08`: IDNA2008 Punycode homograph (`xn--pple-43d.com`) claiming authority for a canonical domain (`domain_mismatch`).
 
 Run both conformance suites locally:
 
